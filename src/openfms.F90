@@ -270,6 +270,7 @@ contains
       use BundleModule
       use TrajectoryCalcsModule, only: FMS_Weight
       use SelectionModule, only: print_stochastic_selection_params
+      use XFAIMSModule, only: print_xfaims_params
       use SpawnModule, only: spawn_params
       use RestartModule, only: iniRestart
 
@@ -291,6 +292,12 @@ contains
       write (fmiOut, *)
 
       call spawn_params%print(fmiOut)
+
+      ! XFAIMS calculation
+      if (glzxfaims) write (fmiOut, *) 'Launching XFAIMS calculation.'
+      if (glzxfaims) then
+         call print_xfaims_params()
+      end if
 
       if (glzStochastic) then
          call print_stochastic_selection_params()
