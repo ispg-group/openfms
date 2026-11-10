@@ -390,7 +390,7 @@ contains
       class(T_Particle), intent(inout) :: P
       real(kind=DefReal), intent(in) :: new_mom2(:)
 
-      if (size(P%Momentum) /= size(new_mom2)) then
+      if (size(P%Momentum2) /= size(new_mom2)) then
          call FMS_DieError('Particle%set_momentum2_vec: wrong array size')
          return
       end if
@@ -472,8 +472,8 @@ contains
       type(T_Particle), intent(in) :: Pi, Pj, Pk, Pl
       real(kind=DefReal) :: phi
 
-      real(kind=DefReal), parameter :: tol_lo = 0.0872, & ! error if <   5 deg
-                                       tol_hi = 305.0543 ! error if > 175 deg
+      real(kind=DefReal), parameter :: tol_lo = 0.0872_DefReal, & ! error if <   5 deg
+                                       tol_hi = 3.0543_DefReal ! error if > 175 deg
 
       real(kind=DefReal), dimension(3) :: &
          Xji, Xjk, Xkj, Xkl, & ! bond vectors from i to j, etc
