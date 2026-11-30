@@ -33,7 +33,7 @@
 
 """Wrapper script to run fprettify autoformatter over OpenFMS codebase.
 
-   When no arguments are provided, we run on all Fortran files in src/
+When no arguments are provided, we run on all Fortran files in src/
 """
 
 import sys
@@ -49,8 +49,8 @@ except ImportError:
 
 if len(sys.argv) == 1:
     print("Autoformatting files in src/")
-    sys.argv.append('-r')
-    sys.argv.append('src/')
+    sys.argv.append("-r")
+    sys.argv.append("src/")
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     run()
