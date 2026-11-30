@@ -15,7 +15,7 @@ hooks = [
 [[repos]]
 # fortitude: A Fortran linter, https://fortitude.readthedocs.io/
 repo = "https://github.com/PlasmaFAIR/fortitude-pre-commit"
-rev = "v0.10.0"
+rev = "v0.10.1"
 hooks = [
   {
     id = "fortitude",
@@ -26,19 +26,23 @@ hooks = [
 [[repos]]
 # ruff: A Python linter, https://astral.sh/ruff
 repo = "https://github.com/astral-sh/ruff-pre-commit"
-rev = "v0.15.20"
+rev = "v0.17.6"
 hooks = [
   {
     id = "ruff-check",
-    # The --preview flag enables a much larger set of rules by default
-    args = ["--fix", "--preview", "--target-version=py38"],
-    files = "autoformat.py|tests/numdiff.py",
+    args = ["--fix", "--target-version=py38"],
+    exclude = "fprettify/",
   },
   {
     id = "ruff-format",
-    files = "interfaces/MACE/mace_server.py",
+    exclude = "fprettify/",
   }
 ]
+
+[[repos]]
+repo = "https://github.com/sirosen/check-jsonschema"
+rev = "0.40.0"
+hooks = [{id = "check-github-workflows"}]
 
 [[repos]]
 repo = "local"
