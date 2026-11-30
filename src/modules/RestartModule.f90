@@ -659,7 +659,7 @@ contains
 
       read (nf, *) T1%Phase
       read (nf, *) T1%Amplitude
-      call ReadElecStruc(T1%ElecStruc, nf)
+      call ReadElecStruc(T1%ElecStruc, nstate, nf)
       T1%ESFlags%zESExists = .true.
       T1%ESFlags%zPotEnCurrent = .true.
       if (zRedoRestartES) then
@@ -710,8 +710,6 @@ contains
          write (nf, *) '# TC Blob'
          write (nf, 3) ES%OldBlob
       end if
-      ! write (nf, *) '# MSPT2 Coeffs'
-      ! write (nf, 3) ES%OldMSPT2C
       if (allocated(ES%ElecPhase)) then
          write (nf, *) '# Electronic Phases'
          write (nf, *) ES%ElecPhase
@@ -719,13 +717,15 @@ contains
 
    end subroutine WriteElecStruc
 
-   subroutine ReadElecStruc(ES, nf)
+   subroutine ReadElecStruc(ES, nstate, nf)
 
       use ElecStrucModule, only: esNBasis, esLCIVec
       type(T_ElecStruc), intent(inout) :: ES
+      integer(kind=DefInt), intent(in) :: nstate
       integer(kind=DefInt), intent(in) :: nf
       integer(kind=DefInt) :: rows, cols
       character(len=500) :: header
+      real(DefReal), allocatable :: junk_matrix(:, :)
 
 3     format(10(1x, es15.8))
 
@@ -747,16 +747,31 @@ contains
 
       call require_header(header, '# Overlap matrix')
       read (nf, 3) ES%OverlapMatrix
+
+      call read_next_restart_header(nf, header)
       if (allocated(ES%OldBlob)) then
-         read (nf, *)
+         call require_header(header, '# TC Blob')
          read (nf, 3) ES%OldBlob
+         call read_next_restart_header(nf, header)
+      else
+         if (check_header(header, '# TC Blob')) call read_next_restart_header(nf, header)
       end if
-      ! read (nf, *)
-      ! read (nf, 3) ES%OldMSPT2C
+
+      ! Backwards compatibility
+      if (check_header(header, '# MSPT2 Coeffs')) then
+         call read_matrix_from_unit(junk_matrix, nf, nstate, nstate, 'MSPT2 Coeffs')
+         call read_next_restart_header(nf, header)
+      end if
+
       if (allocated(ES%ElecPhase)) then
-         read (nf, *)
+         call require_header(header, '# Electronic Phases')
          read (nf, *) ES%ElecPhase
+      else
+         if (check_header(header, '# Electronic Phases')) read (nf, *)
       end if
+
+      ! We might have read one extra header, in which case we must go back one line
+      if (check_header(header, '###############')) backspace (nf)
 
    end subroutine ReadElecStruc
 
@@ -767,11 +782,14 @@ contains
       integer(kind=DefInt), intent(in) :: nf
       character(len=500), intent(out) :: header
 
+      header = ''
       do
-         read (nf, '(A)') header
+         read (nf, '(A)', end=100) header
          if (len_trim(header) > 0) exit
       end do
 
+      ! Reached end-of-file, return empty string
+100   return
    end subroutine read_next_restart_header
 
    subroutine resolve_orbital_restart_dimensions(rows, cols)
@@ -875,15 +893,29 @@ contains
 
    end subroutine parse_matrix_header
 
+   function check_header(header, label) result(matches)
+      !!
+      !! Check that header == label
+      !!
+      character(len=*), intent(in) :: header, label
+      logical :: matches
+
+      matches = .false.
+      if (index(adjustl(header), trim(label)) == 1) then
+         matches = .true.
+      end if
+   end function check_header
+
    subroutine require_header(header, label)
       !!
       !! Sanity check that expected header is actually == label
       !!
       character(len=*), intent(in) :: header, label
 
-      if (index(adjustl(header), trim(label)) /= 1) then
+      if (.not. check_header(header, label)) then
 
-         call FMS_DieError('Unsupported restart trajectory format: expected '''//trim(label)//'''')
+         call FMS_DieError('Unsupported restart trajectory format: expected ''' &
+                           //trim(label)//''' got '''//trim(header)//'''')
 
       end if
 
