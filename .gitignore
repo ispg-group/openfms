@@ -38,6 +38,7 @@ tests/*/[a-zA-Z]*.[1-9]*
 # Don't ignore these
 !tests/*/Control.dat
 !tests/*/Geometry.dat
+!tests/*/*.ref
 
 # auto-generated stuff from FMS
 src/moddepend
