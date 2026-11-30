@@ -768,7 +768,7 @@ subroutine FMS_ReadNameList(NumParticles, NumStates, NumTraj, SimulationTime)
    ! Check for deprecated / removed variables
    ! We print error only if the value differs from the default.
    if (NoisyGuess) call FMS_DieError("'NoisyGuess' keyword has been removed")
-   if (Adaptive) call FMS_DieError("'Adaptive' keyword has been removed")
+   if (Adaptive) write (fmiOut, *) "WARNING: 'Adaptive' keyword has been removed and has no effect"
    if (.not. AssumeHermitian) call FMS_DieError("'AssumeHermitian' keyword has been removed")
 
 !
