@@ -1,5 +1,5 @@
 module test_qml
-   use testdrive, only: new_unittest, unittest_type, error_type, check
+   use testdrive, only: new_unittest, unittest_type, error_type, check, skip_test
    use testutils, only: check_dieerror_called
    use GlobalModule
    implicit none
@@ -25,6 +25,7 @@ contains
    subroutine test_tully_pot(error)
       type(error_type), allocatable, intent(out) :: error
 
+#ifdef QuantumModelLib
       integer(kind=DefInt) :: ndim, nsurf, option, k
       logical :: adiabatic
       character(len=20) :: model_name
@@ -46,12 +47,12 @@ contains
 
       call sub_Init_Qmodel(ndim, nsurf, model_name, adiabatic, option)
 
-      call check(error, ndim == ndim,
-      'Invalid number of dimensions')
+      call check(error, ndim == ndim, &
+                 'Invalid number of dimensions')
       if (allocated(error)) return
 
-      call check(error, nsurf == nsurf,
-      'Invalid number of surfaces')
+      call check(error, nsurf == nsurf, &
+                 'Invalid number of surfaces')
       if (allocated(error)) return
 
       allocate (Q(ndim))
@@ -71,27 +72,27 @@ contains
 
          if (abs(Q(1) - 1.0_defreal) < 1.0e-8_defreal) then
 
-            call check(error, abs(Vdia(1, 1) + 0.00798103482005344_defreal) < 1.0e-8_defreal,
-            'Vdia(1,1) does not match expected value at Q=1')
+            call check(error, abs(Vdia(1, 1) + 0.00798103482005344_defreal) < 1.0e-8_defreal, &
+                       'Vdia(1,1) does not match expected value at Q=1')
             if (allocated(error)) return
 
-            call check(error, abs(Vadia(1, 1) + 0.00819025633785785_defreal) < 1.0e-8_defreal,
-            'Vadia(1,1) does not match expected value at Q=1')
+            call check(error, abs(Vadia(1, 1) + 0.00819025633785785_defreal) < 1.0e-8_defreal, &
+                       'Vadia(1,1) does not match expected value at Q=1')
             if (allocated(error)) return
 
             call sub_Qmodel_VG_NAC(V, G, NAC, Q)
             Q(:) = Q(:) + DQ
 
-            call check(error, abs(G(1, 1, 1) - 0.00232163_defreal) < 1.0e-8_defreal,
-            'G(1,1,1) does not match expected value at Q=1')
+            call check(error, abs(G(1, 1, 1) - 0.00232163_defreal) < 1.0e-8_defreal, &
+                       'G(1,1,1) does not match expected value at Q=1')
             if (allocated(error)) return
 
          end if
 
          !Lack of phase checking caused NAC at Q=1 to be 0, which is incorrect. Changing coordinate to Q=0.9 for now.
          if (abs(Q(1) - 0.9_defreal) < 1.0e-8_defreal) then
-            call check(error, abs(NAC(1, 2, 1) - 0.308531791140984_defreal) < 1.0e-8_defreal,
-            'NAC(1,2,1) does not match expected value at Q=1')
+            call check(error, abs(NAC(1, 2, 1) - 0.308531791140984_defreal) < 1.0e-8_defreal, &
+                       'NAC(1,2,1) does not match expected value at Q=0.9')
             if (allocated(error)) return
          end if
       end do
@@ -104,6 +105,10 @@ contains
 
       !   call sub_Qmodel_Vdia_Vadia(Vdia, Vadia, Q)
       !end if
+
+#else
+      call skip_test(error, 'QuantumModelLib not available')
+#endif
 
    end subroutine test_tully_pot
 
