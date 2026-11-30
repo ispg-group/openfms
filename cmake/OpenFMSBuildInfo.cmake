@@ -39,7 +39,7 @@ function(openfms_add_build_info output_variable)
       "${CMAKE_COMMAND}" -E touch
       "${_openfms_build_info_stamp}"
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-    DEPENDS "${_openfms_build_info_script}"
+    DEPENDS "${_openfms_build_info_script}" "${CMAKE_CURRENT_SOURCE_DIR}/VERSION"
     COMMENT "Generating OpenFMS build information"
     VERBATIM
   )
