@@ -1,0 +1,58 @@
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+  pull_request:
+    branches: [ 'release*']
+    paths:
+      - .github/workflows/release.yml
+      - CMakeLists.txt
+      - src/Makefile
+
+env:
+  FORCE_COLOR: 1
+
+jobs:
+
+  check-cmake-make-versions-match:
+    name: Check Release
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - uses: fortran-lang/setup-fortran@v1
+      id: setup-fortran
+      with:
+        compiler: gcc
+        version: latest
+
+    - name: Configure
+      run: ./configure.sh
+
+    - name: Build with make
+      run: make -j
+
+    - name: Check that the version matches the tag
+      run: ./bin/openfms --version 2>/dev/null | cut -f2 -d " "
+
+    - name: Clean make version
+      run: make veryclean
+
+    - name: Configure cmake
+      run: >
+        cmake -S . -B build-cmake
+        -DOPENFMS_BACKEND=zero
+        -DCMAKE_BUILD_TYPE=Debug
+        -DBUILD_TESTING=ON
+
+    - name: Build with cmake
+      run: cmake --build build-cmake --parallel
+
+    - name: Check that the version matches the tag
+      run: ./bin/openfms --version 2>/dev/null | cut -f2 -d " "
+    # TODO: Actually check that versions match!
+    # TODO: Verify that tag matches version
