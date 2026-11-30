@@ -2,7 +2,10 @@ cmake_minimum_required(VERSION 3.18)
 
 project(OpenFMS LANGUAGES Fortran)
 
-set(OPENFMS_VERSION "v0.1-alpha")
+# The version is defined in a single place, the VERSION file, shared with the Makefile build
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" _openfms_version LIMIT_COUNT 1)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION")
+set(OPENFMS_VERSION "v${_openfms_version}")
 
 option(OPENFMS_ENABLE_NATIVE_OPTIMIZATION "Optimize release builds for the current CPU" OFF)
 
