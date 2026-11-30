@@ -65,7 +65,7 @@ contains
 
       !if (nsurf > 1) then
 
-      Q(1) = -5.0_defrealgit
+      Q(1) = -5.0_defreal
       DQ = 0.1_defreal
       do k = 1, 100
          call sub_Qmodel_Vdia_Vadia(Vdia, Vadia, Q)

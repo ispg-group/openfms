@@ -44,7 +44,7 @@ program tester
                 new_testsuite('TrajectoryModule', collect_trajectory_suite), &
                 new_testsuite('BundleModule', collect_bundle_suite), &
                 new_testsuite('OverlapModule', collect_overlap_suite), &
-                new_testsuite('QMLSubmodule', collect_qml_suite) &
+                new_testsuite('QMLSubmodule', collect_qml_suite), &
                 new_testsuite('ThermoModule', collect_thermo_suite) &
                 ]
 
