@@ -78,6 +78,7 @@ contains
 ! sepSS: Shall we perform multiplet separated stochastic selection
       integer(kind=DefInt), allocatable :: StoSelMode(:)
       logical, dimension(2) :: IsSelection
+      logical :: sepSSGrouping
       integer(kind=DefInt) :: iBlocks, j, NumBlockOuter
 ! --- Added 4 sep SS end ---
 ! AIMSWISS: Shall we perform stochastic selection
@@ -85,6 +86,8 @@ contains
 ! AIMSWISS: Current selection time
       real(kind=DefReal) :: selectionTime
       integer(kind=DefInt) :: iState
+
+      sepSSGrouping = .false.
 
       if (B1%NumTraj == 1) return
 
@@ -117,7 +120,7 @@ contains
 
          do iState = 1, B1%NumStates
             if (BundleSS(iState)%NumTraj == 1) cycle
-            call perform_stochastic_selection(BundleSS(iState), selectionTime)
+            call perform_stochastic_selection(BundleSS(iState), selectionTime, sepSSGrouping)
          end do
 
          call copy_state_bundles_to_original_bundle(B1, BundleSS)
@@ -159,7 +162,26 @@ contains
          ! (see line 420-480)
          gliForceKill = 0
          Coupled = 0
-         call FMS_BuildCoupled(B1, Coupled, selectionTime)
+
+         ! *** GHOST TRAJ CHANGE ***
+         ! *** Use a sepSS version of FMS_BuildCoupled accounting for Ghost Trajs:
+         ! *** - no Selection if Ghost trajs are present
+         ! *** - Ghost trajs are trajs not part of a selection bundle (because coupled
+         ! ***   any other traj)
+         ! ***   with a non-zero overlap with any traj on the same state that is
+         ! ***   part of a separated Bundle
+         ! *** This sepSS version (FMS_BuildCoupled with sepSSGrouping = true) is only to be used
+         ! *** when determining trajs to go into separated bundles (step 1)
+         ! *** NOT in perform StoSel step (step 3)
+         sepSSGrouping = .true.
+         call FMS_BuildCoupled(B1, Coupled, selectionTime, sepSSGrouping)
+         sepSSGrouping = .false.
+         ! *** GHOST TRAJ CHANGE END ***
+
+         !write (fmiout, *) "Coupled, after FMS_BuildCoupled (Grouping step): "
+         !do i = 1, B1%NumTraj
+         !   write (fmiout, *) Coupled(i, :)
+         !end do
 
          blocktrajid = 0
          ntrajblock = 0
@@ -275,7 +297,7 @@ contains
                !write (fmiout, *) "Performing stochastic selection for block Bundle", iBlocks, &
                !                  "with", sepB(iBlocks)%NCBFs, "CBFs"
 
-               call perform_stochastic_selection(sepB(iBlocks), selectionTime)
+               call perform_stochastic_selection(sepB(iBlocks), selectionTime, sepSSGrouping)
 
                ! Set the norm of each temporary bundle back to SaveNorms
                ! and renormalize adjusting traj amplitudes
@@ -375,7 +397,7 @@ contains
 
       else
 
-         call perform_stochastic_selection(B1, selectionTime)
+         call perform_stochastic_selection(B1, selectionTime, sepSSGrouping)
 
       end if
 
@@ -388,7 +410,7 @@ contains
 !!    This is done by renormalizing population in collapsed block to one
 !!    and then marking all other trajectories to be killed.
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-   subroutine perform_stochastic_selection(B1, selectionTime)
+   subroutine perform_stochastic_selection(B1, selectionTime, sepSSGrouping)
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
       type(T_TrajectoryBundle), intent(inout) :: B1
 ! Coupling matrix for TBF basis
@@ -405,6 +427,8 @@ contains
       real(kind=DefReal), dimension(B1%NumTraj + 1) :: Blockpop
 ! Index of selected block
       integer(kind=DefInt) :: iblockslct
+! sepSS: Are we in the grouping step?
+      logical, intent(in) :: sepSSGrouping
 ! AIMSWISS: Current selection time
       real(kind=DefReal), intent(in) :: selectionTime
 
@@ -414,7 +438,7 @@ contains
 ! First, decompose the hamiltonian into a block diagonal representation
 ! work out the coupling matrix
       Coupled = 0
-      call FMS_BuildCoupled(B1, Coupled, selectionTime)
+      call FMS_BuildCoupled(B1, Coupled, selectionTime, sepSSGrouping)
 
 ! . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
 ! Next, group trajectories into coupled blocks
@@ -591,7 +615,7 @@ contains
    end subroutine FMS_CheckSelectionTime
 
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-   subroutine FMS_BuildCoupled(B1, Coupled, selectionTime)
+   subroutine FMS_BuildCoupled(B1, Coupled, selectionTime, sepSSGrouping)
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
 ! Called by FMS_StochasticCollapse:
@@ -609,6 +633,7 @@ contains
       integer(kind=DefInt), dimension(B1%NumTraj, B1%NumTraj), &
          intent(inout) :: Coupled
       real(kind=DefReal), intent(in) :: selectionTime
+      logical, intent(in) :: sepSSGrouping
       integer(kind=DefInt) :: ntraj, i, j
 
       ntraj = B1%NumTraj
@@ -630,6 +655,11 @@ contains
       if (glzStoSwiss) then
 
          call FMS_BuildCoupled_SWISS(B1, Coupled, selectionTime)
+
+      else if (sepSSGrouping .eqv. .true.) then
+
+         !write (fmiout, *) "We have a sepSS step. Calling sepSS version of BuildCoupled"
+         call FMS_BuildCoupled_OSS_sepSS(B1, Coupled)
 
       else if (glzStoOlap) then
 
@@ -704,6 +734,57 @@ contains
       call FMS_ConvergeCoupled(ntraj, Coupled)
 
    end subroutine FMS_BuildCoupled_OSS
+
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+   subroutine FMS_BuildCoupled_OSS_sepSS(B1, Coupled)
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+!
+! Specific to Multiplicity-specific StoSel.
+! Called by FMS_BuildCoupled if in step 1 (identifying groups of uncoupled trajs):
+!
+!    Same as FMS_BuildCoupled_OSS except for additional step
+!    checking if Ghost trajs are present and marking the current traj
+!    as coupled if it is haunted by (has non-zero overlap with) a Ghost
+!
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+      type(T_TrajectoryBundle), intent(in) :: B1
+      integer(kind=DefInt), dimension(B1%NumTraj, B1%NumTraj), &
+         intent(inout) :: Coupled
+
+! Overlap between TBF i and j
+      complex(kind=DefComp) :: S_ij
+      integer(kind=DefInt) :: ntraj, i, j
+      !real(kind=DefReal), parameter :: sepSS_OLapThresh = 0.00002
+      logical :: same_state
+
+      ntraj = B1%NumTraj
+
+      do i = 2, ntraj
+         do j = 1, i
+            same_state = .false.
+            if (B1%Trajectory(i)%cbf == B1%Trajectory(j)%cbf) cycle
+            if (B1%Trajectory(i)%StateID == B1%Trajectory(j)%StateID) then
+               same_state = .true.
+            end if
+            S_ij = overlap(B1%Trajectory(i), &
+                           B1%Trajectory(j))
+            if (abs(S_ij) > gldStochaThresh) then
+               Coupled(i, j) = 1
+               Coupled(j, i) = 1
+               !else if (abs(S_ij) > sepSS_OLapThresh .and. same_state .eqv. .true.) then
+               ! *** Part for detecting Ghost trajs:
+            else if (abs(S_ij) > d0 .and. same_state .eqv. .true.) then
+               Coupled(i, j) = 1
+               Coupled(j, i) = 1
+            end if
+            ! *** Part for detecting Ghost trajs end
+         end do
+      end do
+
+! Uncover all indirect connections between TBFs
+      call FMS_ConvergeCoupled(ntraj, Coupled)
+
+   end subroutine FMS_BuildCoupled_OSS_sepSS
 
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
    subroutine FMS_BuildCoupled_SWISS(B1, Coupled, selectionTime)
