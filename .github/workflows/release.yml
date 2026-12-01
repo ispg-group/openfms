@@ -1,0 +1,71 @@
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "release*"
+    tags:
+      - "v*"
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - VERSION
+      - generate_build_info.sh
+      - CMakeLists.txt
+      - src/Makefile
+
+env:
+  FORCE_COLOR: 1
+
+jobs:
+
+  validate-version:
+    name: Check Release
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Check that VERSION file matches the git tag
+      if: github.ref_type == 'tag'
+      shell: bash
+      env:
+        TAG: ${{ github.ref_name }}
+      run: |
+        file_version="v$(cat VERSION)"
+        echo "VERSION file: $file_version"
+        echo "git tag: $TAG"
+        if [ "$file_version" != "$TAG" ]; then echo "VERSION file does not match the git tag!"; exit 1; fi
+
+    - uses: fortran-lang/setup-fortran@v1
+      id: setup-fortran
+      with:
+        compiler: gcc
+        version: latest
+
+    - name: Configure
+      run: ./configure.sh
+
+    - name: Build with make
+      run: make -j
+
+    - name: Configure cmake
+      run: >
+        cmake -S . -B build-cmake
+        -DOPENFMS_BACKEND=zero
+        -DCMAKE_BUILD_TYPE=Debug
+        -DBUILD_TESTING=ON
+
+    - name: Build with cmake
+      run: cmake --build build-cmake --parallel
+
+    - name: Check that make and cmake versions match
+      shell: bash
+      run: |
+        make_version=$(./bin/openfms --version | cut -f2 -d " ")
+        cmake_version=$(./build-cmake/bin/openfms --version | cut -f2 -d " ")
+        echo "make version: $make_version"
+        echo "cmake version: $cmake_version"
+        if [ -z "$make_version" ] || [ -z "$cmake_version" ]; then echo "Could not determine version!"; exit 1; fi
+        if [ "$make_version" != "$cmake_version" ];then echo "make and cmake versions do not match!"; exit 1; fi

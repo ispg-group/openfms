@@ -1,0 +1,30 @@
+---
+# Configuration for automatically generated release notes:
+# https://docs.github.com/en/repositories/releasing-projects-on-github/automatically-generated-release-notes#configuring-automatically-generated-release-notes
+# We exclude PRs from bots and categorize PRs based on labels
+changelog:
+    exclude:
+        labels:
+            - github_actions
+        authors:
+            - dependabot
+    categories:
+        - title: Breaking Changes ⚠️
+          labels:
+              - breaking
+        - title: New Features 🌸
+          labels:
+              - enhancement
+        - title: Bug fixes 🐛
+          labels:
+              - bug
+        - title: Code cleanup and testing 🧹
+          labels:
+              - refactor
+              - testing
+        - title: Documentation 📝
+          labels:
+              - documentation
+        - title: Other Changes 🖇️
+          labels:
+              - "*"

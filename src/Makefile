@@ -73,10 +73,12 @@ moddepend: $(SRCS) ./Makemoddepend.pl
 
 FC_VERSION:=$(shell $(FC) --version 2>/dev/null | sed -n '1p')
 BUILD_DATE:=$(shell date '+%Y-%m-%d %H:%M:%S %z')
+# The version is defined in a single place, the VERSION file, shared with the CMake build
+OPENFMS_VERSION:=v$(shell cat ../VERSION)
 
 build_info.F90: FORCE
 	@OPENFMS_SOURCE_DIR=.. \
-	OPENFMS_VERSION='v0.1-alpha' \
+	OPENFMS_VERSION='$(OPENFMS_VERSION)' \
 	OPENFMS_BACKEND='$(ESP)' \
 	OPENFMS_BUILD_SYSTEM='Make' \
 	OPENFMS_BUILD_TYPE='Makefile' \

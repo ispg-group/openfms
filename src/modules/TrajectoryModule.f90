@@ -113,10 +113,6 @@ module TrajectoryModule
          OldBlob(:), & !< Sent back and forth
          TransDipole(:, :), & !< Transition dipole between various states at current geom
          TransDipolexf(:) !< xf added
-      !           MSPT2S(:,:),  &      !< CASPT2 overlap matrix
-      !           MSPT2C(:,:),  &      !< MSPT2 Mixing Coefficient
-      !           OldMSPT2S(:,:),   &  !< CASPT2 overlap last timestep
-      !           OldMSPT2C(:, :) !< MSPT2 Mixing Coeff last timestep
 
       complex(kind=DefComp), allocatable :: SOMat(:, :, :, :) !< Spin Orbit Matrix (i,j,Ms)
 
@@ -457,14 +453,6 @@ contains
          allocate (ES%Elecphase(esnElecPhase))
          ES%Elecphase = 1.0d0
       end if
-      !allocate(ES%MSPT2S   (NumStates,NumStates), &
-      !         ES%MSPT2C   (NumStates,NumStates), &
-      !         ES%OldMSPT2S(NumStates,NumStates))
-      !ES%MSPT2S    = 0.0d0
-      !ES%MSPT2C    = 0.0d0
-      !ES%OldMSPT2S = 0.0d0
-      ! allocate (ES%OldMSPT2C(NumStates, NumStates))
-      ! ES%OldMSPT2C = 0.0d0
    end subroutine FMS_CreateElectronicStructure
 
    subroutine FMS_DestroyElectronicStructure(ES)
@@ -487,11 +475,6 @@ contains
       if (allocated(ES%OldBlob)) deallocate (ES%OldBlob)
       if (allocated(ES%ElecPhase)) deallocate (ES%ElecPhase)
       if (allocated(ES%TransDipoleXF)) deallocate (ES%TransDipoleXF)
-
-!     if (allocated(ES%MSPT2S))         deallocate(ES%MSPT2S)
-!     if (allocated(ES%MSPT2C))         deallocate(ES%MSPT2C)
-!     if (allocated(ES%OldMSPT2S))      deallocate(ES%OldMSPT2S)
-      ! if (allocated(ES%OldMSPT2C)) deallocate (ES%OldMSPT2C)
    end subroutine FMS_DestroyElectronicStructure
 !>
 !!    Memory allocation and book-keeping for assignment operation T1=T2
@@ -574,12 +557,6 @@ contains
       if (allocated(T2%ElecStruc%OverlapMatrix)) T1%ElecStruc%OverlapMatrix = T2%ElecStruc%OverlapMatrix
       if (allocated(T2%ElecStruc%OldBlob)) T1%ElecStruc%OldBlob = T2%ElecStruc%OldBlob
       if (allocated(T2%ElecStruc%ElecPhase)) T1%ElecStruc%ElecPhase = T2%ElecStruc%ElecPhase
-
-!     if (allocated(T2%ElecStruc%MSPT2C))        T1%ElecStruc%MSPT2C        = T2%ElecStruc%MSPT2C
-!      if (allocated(T2%ElecStruc%OldMSPT2C)) T1%ElecStruc%OldMSPT2C = T2%ElecStruc%OldMSPT2C
-!     DH: Would probably also need this?
-!     if (allocated(T2%ElecStruc%MSPT2S))        T1%ElecStruc%MSPT2S        = T2%ElecStruc%MSPT2S
-!     if (allocated(T2%ElecStruc%OldMSPT2S))     T1%ElecStruc%OldMSPT2S     = T2%ElecStruc%OldMSPT2S
 
 ! Flags
       T1%ESFlags%zESExists = T2%ESFlags%zESExists

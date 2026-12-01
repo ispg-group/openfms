@@ -40,7 +40,7 @@ jobs:
             toolchain: {compiler: gcc, version: '9'}
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
       with:
         fetch-depth: 2
 
@@ -51,7 +51,7 @@ jobs:
         version: ${{ matrix.toolchain.version }}
 
       # Python is needed for tests
-    - uses: actions/setup-python@v6
+    - uses: actions/setup-python@v7
       with:
         python-version: 3.13
 
@@ -70,7 +70,7 @@ jobs:
       run: make test
 
     - name: Codecov upload
-      uses: codecov/codecov-action@v5
+      uses: codecov/codecov-action@v7
       # For some reason gcov does not seem to work on MacOS
       if: startsWith(matrix.os, 'ubuntu') && matrix.toolchain.compiler == 'gcc'
       with:
@@ -94,7 +94,7 @@ jobs:
          os: [ubuntu-24.04]
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
 
     - uses: fortran-lang/setup-fortran@v1
       id: setup-fortran
@@ -124,7 +124,7 @@ jobs:
           - {compiler: intel, version: latest}
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
 
     - uses: fortran-lang/setup-fortran@v1
       id: setup-fortran
@@ -153,7 +153,7 @@ jobs:
       matrix:
          mpi: [intelmpi, mpich]
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
 
     - name: Setup MPI
       if: matrix.mpi != 'mpich'
@@ -164,7 +164,7 @@ jobs:
     - name: MPICH build Cache
       if: matrix.mpi == 'mpich'
       id: mpich-cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ~/mpich/
         key: ${{runner.os}}-ubuntu22.04-mpich-gfortran-${{hashFiles('.github/install_mpich.sh')}}

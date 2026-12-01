@@ -67,9 +67,15 @@ SUFFIXES=.f .c .F
 ####################
 
 FMSLIB = src/libfms.a
+# The following files are not included in libfms.a
 MAIN = src/openfms.o src/build_info.o
 
-$(MAIN): $(FMSLIB)
+# $(MAIN) is built by the sub-make in src/. The no-op recipe (and FORCE) makes
+# make re-check the timestamps of $(MAIN) after the sub-make has finished, otherwise
+# with -j make may use stale timestamps read earlier and skip relinking the executable.
+$(MAIN): $(FMSLIB) FORCE
+	@:
+
 # NOTE: It's important to use $(MAKE) for working parallel compilation!
 # https://stackoverflow.com/a/60706372/3682277
 $(FMSLIB): CONFIGFMS FORCE bin
