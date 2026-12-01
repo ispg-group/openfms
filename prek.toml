@@ -40,6 +40,7 @@ hooks = [
 ]
 
 [[repos]]
+# Validate GitHub Actions workflows defined in .github/workflows/
 repo = "https://github.com/sirosen/check-jsonschema"
 rev = "0.40.0"
 hooks = [{id = "check-github-workflows"}]
@@ -47,6 +48,7 @@ hooks = [{id = "check-github-workflows"}]
 [[repos]]
 repo = "local"
 hooks = [
+  # See documentation in ./check_module_usage.sh
   {
     id = "module-usage",
     name = "Check module usage",
@@ -54,6 +56,24 @@ hooks = [
     entry = "./check_module_usage.sh",
     files = ".[fF]90$",
     pass_filenames = true
+  },
+  # Validate that the OpenFMS version defined in VERSION adheres to semver,
+  # specifically to python version standard defined in PEP440,
+  # https://peps.python.org/pep-0440/
+  #
+  # To print the normalized version according to PEP440, run:
+  #   prek run -av check-version
+  #
+  # (yes, I know, this is not a python project, but this is a nice way
+  # to validate that the version makes sense)
+  {
+    id = "check-version",
+    name = "Validate version",
+    language = "python",
+    additional_dependencies = ["packaging"],
+    entry = "python -c \"from packaging.version import parse; print('VERSION: ', parse(open('VERSION').read().strip()))\"",
+    files = "VERSION",
+    pass_filenames = false,
   },
   {
     id = "format",
@@ -63,5 +83,5 @@ hooks = [
     files = ".[fF]90$",
     pass_filenames = true,
     exclude = "unit_tests/testdrive.F90"
-  }
+  },
 ]
