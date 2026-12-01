@@ -19,7 +19,7 @@ jobs:
       SKIP: 'no-commit-to-branch'
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
 
     - name: Install prek
       run: pip install prek
@@ -32,7 +32,7 @@ jobs:
     timeout-minutes: 10
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
 
     - name: Install FORD
       run: pip install ford
