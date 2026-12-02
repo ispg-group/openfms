@@ -3,7 +3,7 @@
 # Takes in command-line options that define flags used during compilation and linking
 # The first parameter to this script determines the interface that is compiled.
 # Currently, only the MPI-based interface to TeraChem is available.
-# By default, we only compile with the model potentials ('zero').
+# By default, we only compile with the model potentials ('toy').
 
 
 function show_help() {
@@ -18,7 +18,7 @@ USAGE
 OPTIONS
    --interface      Define electronic-structure interface with which OpenFMS is compiled.
                     Valid options:
-                      'zero' for no interface, only model systems will be available. (default)
+                      'toy' for no external interface, only builtin model systems (toys) will be available. (default)
                       'tc' for TeraChem
    --stdlib-lib     location of STDLIB libraries (https://stdlib.fortran-lang.org/)
    --stdlib-module  location of STDLIB modules (https://stdlib.fortran-lang.org/)
@@ -37,7 +37,7 @@ function check_path() {
 # Output file name
 VARS=CONFIGFMS
 
-ESP=zero
+ESP=toy
 
 # Parse command-line options
 PARAMS="$@"
@@ -45,9 +45,9 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
       --interface)
         ESP=${2}
-        if [[ $ESP != "tc" && $ESP != "zero" && $ESP != "quantics" ]]; then
+        if [[ $ESP != "tc" && $ESP != "toy" && $ESP != "quantics" ]]; then
             echo "ERROR: Unsupported interface target '$ESP'"
-            echo "Supported targets: 'zero', 'tc'"
+            echo "Supported targets: 'toy', 'tc'"
             exit 1
         fi
         shift 2
