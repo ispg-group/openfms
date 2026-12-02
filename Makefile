@@ -12,6 +12,12 @@ export STDLIB_MODULEDIR
 export FFLAGS
 export LDFLAGS
 export KERNEL
+# 'zero' is the deprecated name of the 'toy' target,
+# keep supporting it for existing CONFIGFMS files.
+ifeq ($(ESP),zero)
+   $(warning ESP=zero is deprecated, use ESP=toy instead (re-run ./configure.sh))
+   override ESP := toy
+endif
 export ESP
 export MV = mv
 export SHELL = bash
@@ -28,15 +34,12 @@ TARGET		= bin/$(PROGRAM)
 MAKEFILE	= Makefile
 
 # Decide what to compile
-ifeq ($(ESP),zero)
-   all:	$(TARGET)
-endif
+all: $(TARGET)
+
 ifeq ($(ESP),tc)
-   all: $(TARGET)
    FFLAGS += -DTeraChem
 endif
 ifeq ($(ESP),quantics)
-   all:	$(TARGET)
    FFLAGS += -DQuantics
    QUANTICS_OBJ = $(QUANTICS_DIR)/object/x86_64/gfortran/
    LIBS = $(QUANTICS_OBJ)/versions.o
@@ -88,7 +91,7 @@ bin:
 	mkdir bin
 
 # This is standalone OpenFMS, without external electronic structure
-bin/$(PROGBASE).zero: $(FMSLIB) $(MAIN) $(MAKEFILE)
+bin/$(PROGBASE).toy: $(FMSLIB) $(MAIN) $(MAKEFILE)
 		@echo;echo "Linking $(PROGRAM) ..."
 		$(LD) $(MAIN) $(FMSLIB) -o $(TARGET) $(LIBS) $(LDFLAGS)
 		@rm -f bin/$(PROGBASE)

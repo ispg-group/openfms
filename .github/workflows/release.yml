@@ -53,7 +53,7 @@ jobs:
     - name: Configure cmake
       run: >
         cmake -S . -B build-cmake
-        -DOPENFMS_BACKEND=zero
+        -DOPENFMS_BACKEND=toy
         -DCMAKE_BUILD_TYPE=Debug
         -DBUILD_TESTING=ON
 
