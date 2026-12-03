@@ -96,9 +96,9 @@ contains
             if (.not. glzXFActive) then
                glzXFActive = .true.
                write (fmiOut, *)
-               write (fmiOut, *) '----------------------------------------'
-               write (fmiOut, *) 'Entering field coupling region => XFAIMS'
-               write (fmiOut, *) '----------------------------------------'
+               write (fmiOut, *) '------------------------------------------'
+               write (fmiOut, *) 'Entering field coupling region (XFAIMS ON)'
+               write (fmiOut, *) '------------------------------------------'
             end if
          end if
          if (time >= xfaims_params%sp_spwn_f) then
@@ -106,9 +106,9 @@ contains
             if (glzXFActive) then
                glzXFActive = .false.
                write (fmiOut, *)
-               write (fmiOut, *) '---------------------------------------'
-               write (fmiOut, *) 'Leaving field coupling region => XFAIMS'
-               write (fmiOut, *) '---------------------------------------'
+               write (fmiOut, *) '------------------------------------------'
+               write (fmiOut, *) 'Leaving field coupling region (XFAIMS OFF)'
+               write (fmiOut, *) '------------------------------------------'
             end if
          end if
       end if
