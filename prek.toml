@@ -15,7 +15,7 @@ hooks = [
 [[repos]]
 # fortitude: A Fortran linter, https://fortitude.readthedocs.io/
 repo = "https://github.com/PlasmaFAIR/fortitude-pre-commit"
-rev = "v0.10.0"
+rev = "v0.10.1"
 hooks = [
   {
     id = "fortitude",
@@ -26,17 +26,16 @@ hooks = [
 [[repos]]
 # ruff: A Python linter, https://astral.sh/ruff
 repo = "https://github.com/astral-sh/ruff-pre-commit"
-rev = "v0.15.20"
+rev = "v0.17.6"
 hooks = [
   {
     id = "ruff-check",
-    # The --preview flag enables a much larger set of rules by default
-    args = ["--fix", "--preview", "--target-version=py38"],
-    files = "autoformat.py|tests/numdiff.py",
+    args = ["--fix", "--target-version=py38"],
+    exclude = "fprettify/",
   },
   {
     id = "ruff-format",
-    files = "interfaces/MACE/mace_server.py",
+    exclude = "fprettify/",
   }
 ]
 
@@ -51,8 +50,15 @@ hooks = [
 ]
 
 [[repos]]
+# Validate GitHub Actions workflows defined in .github/workflows/
+repo = "https://github.com/sirosen/check-jsonschema"
+rev = "0.40.0"
+hooks = [{id = "check-github-workflows"}]
+
+[[repos]]
 repo = "local"
 hooks = [
+  # See documentation in ./check_module_usage.sh
   {
     id = "module-usage",
     name = "Check module usage",
@@ -60,6 +66,24 @@ hooks = [
     entry = "./check_module_usage.sh",
     files = ".[fF]90$",
     pass_filenames = true
+  },
+  # Validate that the OpenFMS version defined in VERSION adheres to semver,
+  # specifically to python version standard defined in PEP440,
+  # https://peps.python.org/pep-0440/
+  #
+  # To print the normalized version according to PEP440, run:
+  #   prek run -av check-version
+  #
+  # (yes, I know, this is not a python project, but this is a nice way
+  # to validate that the version makes sense)
+  {
+    id = "check-version",
+    name = "Validate version",
+    language = "python",
+    additional_dependencies = ["packaging"],
+    entry = "python -c \"from packaging.version import parse; print('VERSION: ', parse(open('VERSION').read().strip()))\"",
+    files = "VERSION",
+    pass_filenames = false,
   },
   {
     id = "format",
@@ -69,5 +93,5 @@ hooks = [
     files = ".[fF]90$",
     pass_filenames = true,
     exclude = "unit_tests/testdrive.F90"
-  }
+  },
 ]

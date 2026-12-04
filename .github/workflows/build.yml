@@ -51,7 +51,7 @@ jobs:
         version: ${{ matrix.toolchain.version }}
 
       # Python is needed for tests
-    - uses: actions/setup-python@v6
+    - uses: actions/setup-python@v7
       with:
         python-version: 3.13
 
@@ -70,7 +70,7 @@ jobs:
       run: make test
 
     - name: Codecov upload
-      uses: codecov/codecov-action@v5
+      uses: codecov/codecov-action@v7
       # For some reason gcov does not seem to work on MacOS
       if: startsWith(matrix.os, 'ubuntu') && matrix.toolchain.compiler == 'gcc'
       with:
@@ -135,7 +135,7 @@ jobs:
     - name: Configure
       run: >
         cmake -S . -B build-cmake
-        -DOPENFMS_BACKEND=zero
+        -DOPENFMS_BACKEND=toy
         -DCMAKE_BUILD_TYPE=Debug
         -DBUILD_TESTING=ON
 
@@ -164,7 +164,7 @@ jobs:
     - name: MPICH build Cache
       if: matrix.mpi == 'mpich'
       id: mpich-cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ~/mpich/
         key: ${{runner.os}}-ubuntu22.04-mpich-gfortran-${{hashFiles('.github/install_mpich.sh')}}
@@ -183,7 +183,7 @@ jobs:
     - name: Configure with TC interface
       env:
         FC: ${{ matrix.mpi == 'mpich' && '${HOME}/mpich/4.0.2/install/bin/mpifort' || 'mpif90' }}
-      run: ./configure.sh tc
+      run: ./configure.sh --interface tc
 
     - name: Build
       run: make -j

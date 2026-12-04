@@ -7,14 +7,23 @@ include CONFIGFMS
 export FC
 export FCTYPE
 export LD
+export STDLIB_LIBDIR
+export STDLIB_MODULEDIR
 export FFLAGS
 export LDFLAGS
 export KERNEL
+# 'zero' is the deprecated name of the 'toy' target,
+# keep supporting it for existing CONFIGFMS files.
+ifeq ($(ESP),zero)
+   $(warning ESP=zero is deprecated, use ESP=toy instead (re-run ./configure.sh))
+   override ESP := toy
+endif
 export ESP
 export MV = mv
 export SHELL = bash
 export CP = cp
 export RM = rm -f
+export INCFLAGS
 
 # By default run all end-to-end tests in tests/
 TEST=all
@@ -26,15 +35,12 @@ MAKEFILE	= Makefile
 QML_path := $(CURDIR)/QuantumModelLib
 
 # Decide what to compile
-ifeq ($(ESP),zero)
-   all:	$(TARGET)
-endif
+all: $(TARGET)
+
 ifeq ($(ESP),tc)
-   all: $(TARGET)
    FFLAGS += -DTeraChem
 endif
 ifeq ($(ESP),quantics)
-   all:	$(TARGET)
    FFLAGS += -DQuantics
    QUANTICS_OBJ = $(QUANTICS_DIR)/object/x86_64/gfortran/
    LIBS = $(QUANTICS_OBJ)/versions.o
@@ -56,7 +62,13 @@ ifeq ($(ESP),qml)
 endif
 .PHONY: FORCE test testclean updatetestref clean veryclean list
 
-MODULEDIR=Modules/
+ifneq ($(STDLIB_LIBDIR),)
+   LIBS += -Wl,--start-group $(wildcard $(STDLIB_LIBDIR)/*.a) -Wl,--end-group
+   FFLAGS += -DSTDLIB
+   INCFLAGS += -I$(STDLIB_MODULEDIR)
+endif
+
+.PHONY: FORCE test testclean updatetestref clean veryclean list
 
 SUFFIXES=.f .c .F
 
@@ -65,9 +77,15 @@ SUFFIXES=.f .c .F
 ####################
 
 FMSLIB = src/libfms.a
+# The following files are not included in libfms.a
 MAIN = src/openfms.o src/build_info.o
 
-$(MAIN): $(FMSLIB)
+# $(MAIN) is built by the sub-make in src/. The no-op recipe (and FORCE) makes
+# make re-check the timestamps of $(MAIN) after the sub-make has finished, otherwise
+# with -j make may use stale timestamps read earlier and skip relinking the executable.
+$(MAIN): $(FMSLIB) FORCE
+	@:
+
 # NOTE: It's important to use $(MAKE) for working parallel compilation!
 # https://stackoverflow.com/a/60706372/3682277
 $(FMSLIB): CONFIGFMS FORCE bin
@@ -82,9 +100,9 @@ bin:
 	mkdir bin
 
 # This is standalone OpenFMS, without external electronic structure
-bin/$(PROGBASE).zero: $(FMSLIB) $(MAIN) $(MAKEFILE)
+bin/$(PROGBASE).toy: $(FMSLIB) $(MAIN) $(MAKEFILE)
 		@echo;echo "Linking $(PROGRAM) ..."
-		$(LD) $(MAIN) $(FMSLIB) -I$(MODULEDIR) -o $(TARGET) $(LIBS) $(LDFLAGS)
+		$(LD) $(MAIN) $(FMSLIB) -o $(TARGET) $(LIBS) $(LDFLAGS)
 		@rm -f bin/$(PROGBASE)
 		@ln -s $(PROGRAM) bin/$(PROGBASE)
 		@echo "done"
@@ -100,7 +118,7 @@ bin/$(PROGBASE).tc: $(FMSLIB) $(MAIN) $(MAKEFILE)
 bin/$(PROGBASE).quantics: $(FMSLIB) $(MAIN) $(MAKEFILE)
 		@rm -f bin/$(PROGBASE)
 		@echo;echo "Linking $(PROGRAM) ..."
-		$(LD) $(MAIN) $(FMSLIB) -I$(MODULEDIR) -o $(TARGET) $(LIBS) $(LDFLAGS) -J$(QUANTICS_OBJ)/include -L$(QUANTICS_DIR)/bin/dyn_libs -lsrf -lusrf -lsqlite3 -Wl,-rpath=$(QUANTICS_DIR)/bin/dyn_libs
+		$(LD) $(MAIN) $(FMSLIB) -o $(TARGET) $(LIBS) $(LDFLAGS) -J$(QUANTICS_OBJ)/include -L$(QUANTICS_DIR)/bin/dyn_libs -lsrf -lusrf -lsqlite3 -Wl,-rpath=$(QUANTICS_DIR)/bin/dyn_libs
 		@ln -s $(PROGRAM) bin/$(PROGBASE)
 		@echo "done"
 

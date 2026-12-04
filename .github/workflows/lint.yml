@@ -19,11 +19,10 @@ jobs:
       SKIP: 'no-commit-to-branch'
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
 
     - name: Install prek
-      # Configargparse is needed for the fprettify autoformatter
-      run: pip install prek configargparse
+      run: pip install prek
 
     - name: Run prek hooks
       run: prek run --all-files --show-diff-on-failure --color always
@@ -33,7 +32,7 @@ jobs:
     timeout-minutes: 10
 
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
 
     - name: Install FORD
       run: pip install ford

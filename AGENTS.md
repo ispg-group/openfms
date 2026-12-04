@@ -5,8 +5,8 @@ OpenFMS is an open-source Fortran implementation of ab initio multiple spawning 
 ## Build and test
 
 ```console
-./configure.sh          # writes CONFIGFMS (default 'zero' backend = toy models only)
-./configure.sh tc       # TeraChem backend; needs mpifort/mpiifort built with the same MPI as TeraChem
+./configure.sh          # writes CONFIGFMS (default 'toy' backend = builtin analytical models only)
+./configure.sh --interface tc       # TeraChem backend; needs mpifort/mpiifort built with the same MPI as TeraChem
 make -j                 # builds src/libfms.a, links bin/openfms.<backend> (+ symlink bin/openfms)
 make unittest           # builds and runs unit_tests/test
 make test               # all end-to-end tests in tests/
@@ -17,7 +17,7 @@ make testclean
 
 - `CONFIGFMS` is generated; tweak `FC`/`FFLAGS` there or export `FC`/`FFLAGS` before `./configure.sh` (exported `FFLAGS` are appended to the debug defaults: `-Og -g --check=all -ffpe-trap=zero,overflow -fimplicit-none`).
 - Run a single unit-test suite: `unit_tests/test <suite>` (suite names: `ParticleModule`, `TrajectoryModule`, `BundleModule`, `OverlapModule`, as registered in `unit_tests/main.F90`).
-- CMake (zero backend only): `cmake -S . -B build -DBUILD_TESTING=ON && cmake --build build -j && ctest --test-dir build --output-on-failure`. Source lists live in `cmake/*.cmake` and must be kept in sync with the Makefile build when adding files.
+- CMake (toy backend only): `cmake -S . -B build -DBUILD_TESTING=ON && cmake --build build -j && ctest --test-dir build --output-on-failure`. Source lists live in `cmake/*.cmake` and must be kept in sync with the Makefile build when adding files.
 - Module dependencies for Make are generated into `src/moddepend` by `src/Makemoddepend.pl`.
 
 ## Lint and format
@@ -43,7 +43,7 @@ Developer docs (FORD): `ford ford_config.md` → `developer_docs/`.
 
 - `src/openfms.F90` is the main program: reads `Control.dat` (`FMS_ReadNameList` in `src/read_namelist.f90`, a single `&control` namelist), seeds the PRNG, initialises electronic structure (`FMS_ESInit`) and the interface, builds the trajectory bundle, sets initial conditions or restarts from `Last_Bundle.txt`, then loops `FMS_Dynamics` / `FMS_Output` until the simulation time is reached, and finally `FMS_Shutdown`.
 - Core data model: `t_Particle` (atoms) → `t_Trajectory` (one Gaussian basis function / TBF on a given state) → `t_TrajectoryBundle` (the full wavefunction). `*CalcsModule` and `*IOModule` hold computations and I/O for trajectories/bundles; `SpawnModule` handles spawning of new TBFs; `OverlapModule`, `PropagationModule`, `VerletModule` cover overlaps and integration.
-- Electronic structure dispatch is in `ElecStrucModule` (`select case (gliModel)`): `FMSZERO`/toy models in `ToyModelModule` (selected by `iMethod`), `TC` (`TerachemModule.F90`, compiled only with `-DTeraChem`), `QUANTICS` (`-DQuantics`). Backend-specific files use `.F90` for preprocessing.
+- Electronic structure dispatch is in `ElecStrucModule` (`select case (gliModel)`): analytical/toy models in `ToyModelModule` (selected by `iMethod`), `TC` (`TerachemModule.F90`, compiled only with `-DTeraChem`), `QUANTICS` (`-DQuantics`). Backend-specific files use `.F90` for preprocessing.
 - New namelist input variables must be declared and added to the `&control` namelist in `src/read_namelist.f90`.
 
 ## Tests

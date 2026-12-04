@@ -21,12 +21,12 @@ make test
 
 Note: The `configure.sh` script is very barebones, you might need to tweak the CONFIGFMS file that it generates.
 
-In the default (`zero`) compilation target, only the analytical model potentials are available.
+In the default (`toy`) compilation target, only the analytical model potentials are available.
 
 To compile with TeraChem interface, run:
 
 ```console
-./configure.sh tc
+./configure.sh --interface tc
 ```
 
 In this case, the compiler needs to be changed to `mpif90` using the MPI implementation

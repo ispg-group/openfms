@@ -64,8 +64,8 @@ def compare_lines(numbers1, numbers2, absolute_tolerance):
         except decimal.InvalidOperation:
             # workaround for Last_Bundle.txt, where we have a string like:
             # (0.98831589475674242,-1.79586289170714135E-003)
-            new_test = [s.strip('()') for s in test.split(',')]
-            new_reference = [s.strip('()') for s in reference.split(',')]
+            new_test = [s.strip("()") for s in test.split(",")]
+            new_reference = [s.strip("()") for s in reference.split(",")]
             if len(new_test) == 2 and len(new_reference) == 2:
                 compare_lines(new_test, new_reference, absolute_tolerance)
                 continue
@@ -100,7 +100,7 @@ def compare_lines(numbers1, numbers2, absolute_tolerance):
 
 
 def parse_diff(fname, absolute_tolerance):
-    with open(fname, encoding="locale") as f:
+    with open(fname, encoding="utf-8") as f:
         # If the file is empty something is wrong
         # (e.g. file for comparison was not even generated)
         if len(f.read()) == 0:

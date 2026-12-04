@@ -2,7 +2,10 @@ cmake_minimum_required(VERSION 3.18)
 
 project(OpenFMS LANGUAGES Fortran)
 
-set(OPENFMS_VERSION "v0.1-alpha")
+# The version is defined in a single place, the VERSION file, shared with the Makefile build
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" _openfms_version LIMIT_COUNT 1)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION")
+set(OPENFMS_VERSION "v${_openfms_version}")
 
 option(OPENFMS_ENABLE_NATIVE_OPTIMIZATION "Optimize release builds for the current CPU" OFF)
 
@@ -11,12 +14,18 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
 endif()
 
-set(OPENFMS_BACKEND "zero" CACHE STRING "OpenFMS backend")
+set(OPENFMS_BACKEND "toy" CACHE STRING "OpenFMS backend")
+
+# 'zero' is the deprecated name of the 'toy' backend
+if(OPENFMS_BACKEND STREQUAL "zero")
+  message(DEPRECATION "OPENFMS_BACKEND=zero is deprecated, use OPENFMS_BACKEND=toy instead.")
+  set(OPENFMS_BACKEND "toy" CACHE STRING "OpenFMS backend" FORCE)
+endif()
 
 # CMake currently only supports the standalone analytical-potential
-if(NOT OPENFMS_BACKEND STREQUAL "zero")
+if(NOT OPENFMS_BACKEND STREQUAL "toy")
   message(FATAL_ERROR
-    "CMake currently supports only OPENFMS_BACKEND=zero. "
+    "CMake currently supports only OPENFMS_BACKEND=toy. "
     "Use the Makefile build for TeraChem or Quantics."
   )
 endif()
