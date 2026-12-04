@@ -90,7 +90,7 @@ $(MAIN): $(FMSLIB) FORCE
 # https://stackoverflow.com/a/60706372/3682277
 $(FMSLIB): CONFIGFMS FORCE bin
 ifeq ($(ESP),qml)
-	@cd $(QML_path); $(MAKE) -r LAPACK=0 OPT=0 OMP=1 REAL=64 INT=4
+	@cd $(QML_path); $(MAKE) -r LAPACK=0 OPT=0 OMP=0 REAL=64 INT=4
 endif
 	@cd src; $(MAKE) -r
 ####################
@@ -126,7 +126,7 @@ bin/$(PROGBASE).quantics: $(FMSLIB) $(MAIN) $(MAKEFILE)
 bin/$(PROGBASE).qml: $(FMSLIB) $(MAIN) $(MAKEFILE)
 		@rm -f bin/$(PROGBASE)
 		@echo;echo "Linking $(PROGRAM) ..."
-		$(LD) $(MAIN) $(FMSLIB) -o $(TARGET) $(LIBS) -fopenmp $(LDFLAGS)
+		$(LD) $(MAIN) $(FMSLIB) -o $(TARGET) $(LIBS) $(LDFLAGS)
 		@ln -s $(PROGRAM) bin/$(PROGBASE)
 		@echo "done"
 
