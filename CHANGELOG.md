@@ -102,5 +102,6 @@ Due to various reasons, we chose to start a fresh git repository for OpenFMS. Th
 * @yoricklassmann made their first contribution in https://github.com/ispg-group/openfms/pull/42
 * @verab98 made their first contribution in https://github.com/ispg-group/openfms/pull/58
 * @tingyao-lu made their first contribution in https://github.com/ispg-group/openfms/pull/97
+* @imaad-ansari made their first contribution in https://github.com/ispg-group/openfms/pull/98
 
 **Full Changelog**: https://github.com/ispg-group/openfms/commits/v0.1.0
