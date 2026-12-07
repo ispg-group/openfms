@@ -1350,6 +1350,7 @@ contains
       real(DefReal), parameter :: SIGMA = 0.1d0 ! size of random perturbation
       real(defReal) :: P_norm ! norm of momentum
       real(defReal) :: B1_norm
+      real(DefReal) :: dspl
       complex(DefComp), dimension(B1%NumTraj) :: S_if ! overlap between initial and final
 
       ntraj = B1%NumTraj
@@ -1367,18 +1368,107 @@ contains
       P_norm = sqrt(sum(P**2))
 
       ! 2. set up the Bundle trajectories
-      do n = 1, ntraj
 
-         call random_number(dX)
-         dX = sigma * (2.0d0 * dX - 1.d0)
+      select case (gliModel)
 
-         call random_number(dP)
-         dP = sigma / P_norm * (2.0d0 * dP - 1.d0)
+      case (glModelType%TOY)
 
-         B1%Trajectory(n)%TrajID = n
-         call B1%Trajectory(n)%set_pos(X + dX)
-         call B1%Trajectory(n)%set_mom(P + dP)
-      end do
+         write (fmiout, *) 'These trajs are in B1: '
+         do n = 1, ntraj
+            write (fmiout, *) 'Traj: ', n, 'State: ', B1%Trajectory(n)%StateID
+            write (fmiout, *) 'CBFID: ', B1%Trajectory(n)%CBF
+         end do
+         write (fmiout, *) 'NCBF is: ', B1%NCBFs
+
+         write (fmiout, *) 'Initialising for ToyModel in 1D'
+         dX = [0.5d0, 0.d0, 0.d0]
+         dP = [0.d0, 0.d0, 0.d0]
+         write (fmiout, *) 'dX, dP: ', dX, dP
+
+         if (ntraj > 1) then
+
+            !dspl = 0.1
+            dspl = 0.5
+            do n = 2, ntraj
+
+               B1%Trajectory(n)%TrajID = n
+
+               ! for 2 Gauss test:
+               if (B1%Trajectory(n)%TrajID == 3) then
+                  dX = [10.0d0, 0.d0, 0.d0]
+                  dspl = 0.d0
+               end if
+
+               ! for 3 Gauss test:
+               !if (B1%Trajectory(n)%TrajID == 3) then
+               !   dX = [-0.25d0, 0.d0, 0.d0]
+               !   dspl = 0.d0
+               !end if
+
+               ! for 6 Gauss test:
+               !if (B1%Trajectory(n)%TrajID == 3) then
+               !   dX = [0.25d0, 0.d0, 0.d0]
+               !   dspl = 0.d0
+               !end if
+               !if (B1%Trajectory(n)%TrajID == 4) then
+               !   dX = [-0.25d0, 0.d0, 0.d0]
+               !   dspl = 0.d0
+               !end if
+               !if (B1%Trajectory(n)%TrajID == 5) then
+               !   dX = [-1.0d0, 0.d0, 0.d0]
+               !   dspl = 0.d0
+               !end if
+               !if (B1%Trajectory(n)%TrajID == 6) then
+               !   dX = [-2.0d0, 0.d0, 0.d0]
+               !   dspl = 0.d0
+               !end if
+
+               call B1%Trajectory(n)%set_pos(X + dX)
+               call B1%Trajectory(n)%set_mom(P + dP) ! useless here because dP is zero, but for completeness...
+               !dX = [10.0d0, 0.d0, 0.d0]              ! used for placing two Gaussians in front of, one after
+               ! the crossing point
+               ! the setting for running the SSGAIMS test
+               !dX = [-0.25d0, 0.d0, 0.d0]            ! for having three Gaussians in front of crossing
+               ! ------------------------------------------------------------------------------------------
+               !dspl = dspl - 0.25
+               dX = [dspl, 0.d0, 0.d0] ! for having many Gaussians floating around
+               !write (fmiout, *) 'dX is now: ', dX, 'dspl is now: ', dspl
+               !dspl = dspl + 0.1                     ! somewhere and somehow
+               !dX = dX + [dspl, 0.d0, 0.d0]          ! Used for comp with full GAIMS
+
+               !if (B1%Trajectory(n)%CBF == 4) then
+
+               !   B1%Trajectory(n)%StateID = 2
+               !   B1%Trajectory(n)%Amplitude = complex(0.d0, 0.d0)
+
+               !end if
+
+            end do
+
+         else
+
+            call B1%Trajectory(ntraj)%set_pos(X + dX)
+            call B1%Trajectory(ntraj)%set_mom(P + dP) ! useless here because dP is zero, but for completeness...
+
+         end if
+
+      case default
+
+         do n = 1, ntraj
+
+            call random_number(dX)
+            dX = sigma * (2.0d0 * dX - 1.d0)
+
+            call random_number(dP)
+            dP = sigma / P_norm * (2.0d0 * dP - 1.d0)
+
+            B1%Trajectory(n)%TrajID = n
+            call B1%Trajectory(n)%set_pos(X + dX)
+            call B1%Trajectory(n)%set_mom(P + dP)
+
+         end do
+
+      end select
 
       ! 3. update centroids
 !bfec
@@ -1392,11 +1482,11 @@ contains
       end if
 
       ! normalize the Bundle
-      B1_norm = FMS_Norm(B1)
-      ! TODO: This should be a bundle method
-      do n = 1, ntraj
-         B1%Trajectory(n)%Amplitude = B1%Trajectory(n)%Amplitude / sqrt(B1_norm)
-      end do
+      !B1_norm = FMS_Norm(B1)
+      !! TODO: This should be a bundle method
+      !do n = 1, ntraj
+      !   B1%Trajectory(n)%Amplitude = B1%Trajectory(n)%Amplitude / sqrt(B1_norm)
+      !end do
 
       ! 3. work out the overlaps between the Bundle trajectorirs
       call FMS_BuildHS(B1)
@@ -1404,13 +1494,14 @@ contains
       ! 4. overlap the intial Gaussian from Geometry.dat onto the Bundle
       do n = 1, ntraj
          S_if(n) = overlap(T_init, B1%Trajectory(n))
+         write (fmiout, *) 'Overlap between traj 1 and traj ', n, '=', S_if(n)
       end do
 
-      ! careful here, matmul( A, B ) = A^* . B
-      S_if = matmul(conjg(FMS_bSInvMat(B1)), S_if)
+      !! careful here, matmul( A, B ) = A^* . B
+      !S_if = matmul(conjg(FMS_bSInvMat(B1)), S_if)
 
-      ! 5. set the amplitudes
-      call FMS_Set_Amplitude(B1, S_if)
+      !! 5. set the amplitudes
+      !call FMS_Set_Amplitude(B1, S_if)
       call T_init%destroy()
 
       B1_norm = FMS_Norm(B1)
@@ -1421,6 +1512,11 @@ contains
       do n = 1, ntraj
          B1%Trajectory(n)%Amplitude = B1%Trajectory(n)%Amplitude / sqrt(B1_norm)
       end do
+
+      do n = 1, B1%NumTraj
+         write (fmiout, *) 'After normalising Bundle: Amplitude of traj ', n, ' :', B1%Trajectory(n)%Amplitude
+      end do
+
    end subroutine FMS_InitialSwarm
 
 end module SamplingModule
