@@ -217,7 +217,7 @@ jobs:
         version: ${{ matrix.toolchain.version }}
 
     - name: Configure with QML interface
-      run: ./configure.sh qml
+      run: ./configure.sh --interface qml
 
     - name: Build
       run: make
