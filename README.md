@@ -8,6 +8,13 @@ This is an open-source version of the FMS90 code by Todd Martínez et al
 The code is based on the `FMS-TeraChem-Simple` branch, and has been significantly pruned and refactored.
 It currently contains the MPI interface to TeraChem and various analytical (toy) potentials.
 
+## OpenFMS manual
+
+The PDF version of the manual for the latest stable version is available to [download here](https://github.com/ispg-group/openfms/releases/download/v0.1.0/OpenFMS_manual.pdf).
+The latest version is hosted on [Overleaf](https://www.overleaf.com/read/qjwvpfgdpndf#507ae2).
+The LaTeX source text file is also available in this repo at [docs/OpenFMS_manual.tex](docs/OpenFMS_manual.tex),
+though it might not be fully up-to-date with the version on OverLeaf.
+
 ## Installation
 
 To compile the code and run the test suite, the following sequence should work on a typical unix machine with GCC toolchain intalled.

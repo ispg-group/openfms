@@ -1,19 +1,18 @@
 \documentclass[11pt]{article}
-\usepackage{geometry}                % See geometry.pdf to learn the layout options. There are lots.
-\geometry{letterpaper}                   % ... or a4paper or a5paper or ... 
-%\geometry{landscape}                % Activate for for rotated page geometry
-%\usepackage[parfill]{parskip}    % Activate to begin paragraphs with an empty line rather than an indent
+\usepackage{geometry}
+\geometry{a4paper}
 \usepackage{graphicx}
 \usepackage{amssymb}
 \usepackage{epstopdf}
 \usepackage{hyperref}
 \usepackage{cmbright}
 \usepackage{xcolor}
+
 \DeclareGraphicsRule{.tif}{png}{.png}{`convert #1 `dirname #1`/`basename #1 .tif`.png}
 \newcommand\bfec[1]{\textcolor{orange}{\textit{ XXX BFEC: #1 XXX }}}
 \renewcommand\dh[1]{\textcolor{purple}{\textit{ DH: #1 }}}
 
-\title{OpenFMS \\ Users' Guide}
+\title{OpenFMS --- Users' Guide \\ \Large v0.1.0}
 %\author{Benjamin G. Levine, Joshua D. Coe, Aaron M. Virshup, Hongli Tao, \\ Christian R. Evenhuis, William J. Glover, Toshifumi Mori, Michal Ben-Nun, Yorick Lassmann, \\ Daniel Hollas, Basile F. E. Curchod,  and Todd J. Mart\'{i}nez}
 \date{\today}                     
 \begin{document}
@@ -25,12 +24,10 @@
 \newpage
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% New section %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% New section %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Ab Initio Multiple Spawning}
 
-
-%2 INTRO
 OpenFMS implements the Ab Initio Multiple Spawning (AIMS) method to perform dynamics calculations on multiple electronic states. OpenFMS is based on the code FMS90, originally created by Todd J. Mart\'{i}nez and Michal Ben-Nun, and further developed by Benjamin G. Levine, Joshua D. Coe, Aaron M. Virshup, Hongli Tao, Christian R. Evenhuis, William J. Glover, Basile F. E. Curchod, Toshifumi Mori, Nanna Holmgaard List and others. The OpenFMS project was initiated by Daniel Hollas and Basile F. E. Curchod, with contributions from Yorick Lassmann and Vera Brieskorn.
 
 AIMS provides a description of a time-evolving molecular wavepacket with a multiconfigurational, 
@@ -45,10 +42,11 @@ trajectory basis functions, while reducing the coupling threshold at which traje
 Alternatively, spawning can be disabled, and the method will reduce to traditional first-principles 
 classical molecular dynamics when a single trajectory basis function is used.
 
+
 \subsection{Bibliography}
 \label{sec:aimsbiblio}
-All publications resulting from use of this program must acknowledge
-the above:
+We kindly ask that all publications resulting from use of this program acknowledge the following publications:
+
 \begin{itemize}
 \item B. G. Levine, J. D. Coe, A. M. Virshup and T. J. Mart\'{i}nez, Chem. Phys., \textbf{347}, 3 (2008).
 \item M. Ben-Nun and T. J. Mart\'{i}nez, Chem. Phys. Lett., \textbf{298}, 57 (1998).
@@ -90,7 +88,7 @@ the above:
 
 \subsection{About this manual}
 
-If you have any comments or additions for this manual, please open an issue on the GitHub repository of OpenFMS (\url{https://github.com/ispg-group/openfms}).
+This manual is very much a work-in-progress. If you have any questions, comments, complaints, or all of the above, please open an issue on the GitHub repository of OpenFMS (\url{https://github.com/ispg-group/openfms}). Thank you!
 
 \newpage \section{Building OpenFMS}
 \label{build}
@@ -119,15 +117,6 @@ To compile OpenFMS, please follow the up-to-date instructions that can be found 
 % \subsubsection{FMSTerachem}
 % \label{BuildFMSTC}
 % \bfec{XXX}
-
-%\subsubsection{FMSQuantics}
-%\bfec{XXX}
-
-%\subsubsection{Documentation \bfec{check}}
-%Typing \verb*$make doc$ will create the documentation. Both user and code documentation require a functioning latex distribution; code documentation also requires doxygen (\url{http://www.doxygen.org/}).
-
-%\dh{TODO: \url{https://github.com/ispg-group/fms90-redux/issues/131}}
-
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% New section %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -179,11 +168,8 @@ After moving the full wavefunction forward in time by one timestep, OpenFMS will
 Output is written to files after every ``nStepToPrint''timesteps. Information sufficient to reconstruct the entire simulation state at a given timestep is written to ``Checkpoint.dat".
 
 
-
-
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% New section %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% New section %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \newpage \section{Files Used}
@@ -226,10 +212,9 @@ Additional input files may be required by various electronic structure methods. 
 By setting \verb*$zAllText=.true.$ in Control.dat, all optional files will be written. All information contained in these files is also contained in Bundle.h5.
 
 
-
 Additional output files may be created by various electronic structure
 methods. See Electronic Structure Methods  (sec. \ref{elecstruc}) for
-specific methods. \\
+specific methods.
 
 
 \begin{tabular}{ | l | p{3in} | l | }
@@ -294,7 +279,7 @@ displayed here as if they were on the same state.
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% New section %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% New section %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \newpage \section{Input Parameters}
@@ -394,6 +379,7 @@ Expert parameters:\\
                                                       {\small elements not calculated.}\\
 {\tt RegThresh}         & {\tt Real (0.0001)}       & {\small Threshold to regularize the overlap}\\&&
                                                       {\small matrix before inversion.}\\
+%{\tt AssumeHermitian}   & {\tt Logical (.true.)}    & {\small Only compute upper half of H and S?}\\
 {\tt Constrain}         & {\tt Logical (.false.)}   & {\small Apply geometric contraints? If yes,}\\&&
                                                       {\small supply Constraints.dat}\\
 
@@ -580,9 +566,9 @@ atoms, you can define custom atom types at the end of Control.dat. The format is
 $\vdots$\\
 {\tt AtomName(n) AtomicNumber(n) AtomicMass(n) GaussianWidth(n)}
 
-The widths of other atoms not included in AIMS can be obtained using the recipe described in Chem. Phys., \textbf{370}, 70 (2010) by using the code available at \url{}.
+The widths of other atoms not included in AIMS can be obtained using the recipe described in \textit{Chem. Phys.}, \textbf{370}, 70 (2010) by using the code available at \url{https://github.com/ispg-group/optimwidths/}.
 
-%3 Geometry.dat
+
 \subsection{Geometry.dat\label{geomdat}}
 Geometry.dat contains the molecular geometry that will be used in the generation of initial conditions.
 Optionally, the momenta can also be specified, which is useful if\\
@@ -601,7 +587,7 @@ $\vdots$\\
 \clearpage
 \newpage
 
-%3 Hessian.dat
+
 \subsection{Hessian.dat\label{aims:hessian}}
 As an alternative to FrequenciesMP.dat, AIMS can generate the normal mode frequencies after reading in the Hessian from Hessian.dat.
 The format of this file is:
@@ -612,7 +598,6 @@ The format of this file is:
 Note: the Hessian should not be mass weighted. It is permissible to have carriage returns in the list of 
 Hessian components.
 
-%3 Frequencies.dat
 \subsection{Frequencies.dat\label{aims:frequencies}}
 As an alternative to Hessian.dat, AIMS can read in normal-mode frequencies and vectors in AIMS format in
 Frequencies.dat.
@@ -631,8 +616,6 @@ This file is generated by AIMS if either FrequenciesMP.dat or Hessian.dat is use
 %%%%%%%%%%%%%%%%%%
 %%%OLD BELOW%%
 %%%%%%%%%%%%%%%%%%
-
-
 
 %\subsection{Control.dat}
 %\label{controldat} 
@@ -701,20 +684,18 @@ This file is generated by AIMS if either FrequenciesMP.dat or Hessian.dat is use
 %\end{tabular}
 %
 %
-%
-%
-%
-%
 %\paragraph{Integration and numerics}:\\
 %\begin{tabular}{ | l | l | p{2.5 in} | p{1in} | }
 %\hline
 % \textbf{Parameter} & \textbf{Default} & \textbf{Description} & \textbf{Dependencies} \\ \hline 
 % TimeStepRejection & .true. & Use adaptively smaller timesteps in cases of integration problems or intersection jumps & none \\ \hline 
 % IntegType & ‘VV’ & A two letter code that selects the integrator to be used. At the present the following are implemented (except as noted): RK = Runge-Kutta 4th orderVV = Velocity VerletR2=Modified Runge-KuttaMM = Modified Midpoint Method & none \\ \hline 
+% Adaptive & .false. & If false, adaptive integrators are done without checking for acceptability of time step. & IntegType /= 'VV' \\ \hline 
 % SimulationTime & (required) & How long to integrate? & none \\ \hline 
 % TimeStep & (required) & Time Step for integrator & none \\ \hline 
 % IterInv & .false. & If true, use CG for solving the amplitude equations Otherwise (default) will use old method of building a regularized inverse of S & none \\ \hline 
 % RegThresh & .0001d0 & Regularization Threshold for Amplitude Propagation & IterInv=.false. \\ \hline 
+% AssumeHermitian & .true. & Assume that Hamiltonian is hermitian & none \\ \hline 
 % ExShift & 0.0d0 & Energy Shift for more accurate propagation of Amplitude & none \\ \hline 
 % MaxEDiff & 0.03d0 & If energy (in Hartree) difference between 2 states is greater than MaxEDiff, coupling is assumed to be zero. & none \\ \hline 
 %\end{tabular}
@@ -751,9 +732,6 @@ This file is generated by AIMS if either FrequenciesMP.dat or Hessian.dat is use
 %
 %
 %\paragraph{Output Control}
-%
-%PLEASE NOTE: Far easier to use than these keywords is the utility (sec. \ref{util}) ``ExtractFile.e'', which can reproduce all of these files after a run has completed. For a detailed description of these FMS output, see section \ref{output}.
-%
 %\paragraph{} \begin{tabular}{ | l | l | p{2.5in} | p{1in} |}
 %\hline
 % \textbf{Parameter} & \textbf{Default} & \textbf{Description} & \textbf{Dependencies} \\ \hline 
@@ -786,17 +764,6 @@ This file is generated by AIMS if either FrequenciesMP.dat or Hessian.dat is use
 %specifying each array element. So, e.g., to monitor angles 2-1-3 and
 %5-1-2, set ``nAngles=2'' and ``iAngle(1,1=2,1,3,5,1,2''.
 %
-%
-%
-%
-%\paragraph{FMSMolpro-specific variables}: \\
-% \begin{tabular}{ | l | p{2.5in} | p{1in} |}
-%\hline
-% MoldenStep & 200 & Time between each molden file \\ \hline 
-% WriteMolden & .false. & If true, molden files are written \\ \hline 
-%\end{tabular}
-%
-%
 %\paragraph{QM/MM Parameters}: \\
 %\begin{tabular}{ | l | l | p{2.5in} | p{1in} |}
 %\hline
@@ -820,9 +787,6 @@ This file is generated by AIMS if either FrequenciesMP.dat or Hessian.dat is use
 % ConfineD & 0.0 & Radius of sphere for MM atoms &  \\ \hline 
 % ConfineK & 0.0 & Force constant for sphere &  \\ \hline 
 %\end{tabular}
-%
-%
-%
 %
 %\subsubsection{Particle input in Control.dat}
 %\label{controlpart} 
@@ -848,12 +812,7 @@ This file is generated by AIMS if either FrequenciesMP.dat or Hessian.dat is use
 %
 %From this input, all atoms named AtomicName1 are assigned GaussianWidth1 (which has units of 1/bohr$^2$) and atomic number AtomicNum1.
 %
-%
-%
-%The atomic names will be matched to those read in Geometry.dat. FMS will assign default values to atoms it can recognize (those beginning with C,H,O,N and S), unless otherwise specified here.
-%
-%
-%
+
 %\subsection{Geometry.dat}
 %\label{geomdat} 
 %FMS takes the initial geometry for the QM molecule from Geometry.dat. The units for Geometry.dat are specified on the first line, which should read either \verb*$units=bohr$ for atomic units or \verb*$units=ang$ for Angstroms.
@@ -877,10 +836,6 @@ This file is generated by AIMS if either FrequenciesMP.dat or Hessian.dat is use
 %   .     .     .
 %   .     .     .
 %\end{verbatim} \end{minipage} 
-%
-%
-%
-%
 %
 %
 %\subsection{Hessian.dat/Frequencies.dat}
@@ -965,28 +920,6 @@ This file is generated by AIMS if either FrequenciesMP.dat or Hessian.dat is use
 %
 %\subsection{FMS.out}
 %FMS.out is a log of the simulation progress. Information here includes the current timestep, the number of classical trajectories, and information about spawning calculations.
-%
-%\subsection{Bundle.h5}
-%\label{hdf5out}
-%The file ``Bundle.h5'' is an HDF5 formatted file containing enough information to reconstruct the system state at any time during the simulation. The HDF5 format allows hierarchical layout of datasets in much the same way as files in a filesystem in a compact, binary format. These files are therefore not human-readable. There are an increasing variety of programs, both commercial and freely available, able to parse HDF5-formatted files; the ``HDFView''program, released by the HDF5 developers, is a good first choice. A list of such programs is available from \url{http://hdfgroup.org}.
-%
-%FMS also includes several utilities to extract text files (sec. \ref{tfiles}) from Bundle.h5; see section \ref{oututil}.
-%
-%The root level of the file contains variables and timeseries pertaining the entire run. Each trajectory basis function is represented in a subdirectory, with information about its classical and quantum parameters, records of any spawning calculations, and symbolic links to the trajectory's children and parents (fig. \ref{fig:h5layout}).
-%\begin{figure}[htp]
-%\centering
-%\includegraphics[height=3.5 in]{sources/h5layout}
-%\caption{Schematic layout of Bundle.h5.} \label{fig:h5layout}
-%\end{figure}
-%
-%\subsection{Text files}
-%\label{tfiles}
-%Most of the following files are fortran-formatted, fixed width timeseries. Those that pertain to individual trajectories, rather than the simulation as a whole, are appended with the trajectory ID as a suffix. All of these files can be written during the simulation, or generated afterward from the Bundle.h5 file, using the ExtractFile utility (sec. \ref{oututil}).
-%
-%\paragraph{E.dat}
-%
-%
-
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% New section %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -998,10 +931,7 @@ This file is generated by AIMS if either FrequenciesMP.dat or Hessian.dat is use
 %
 %If \verb*$MinSearch$ is set to \verb*$.true.$ in Control.dat, FMS will not run normal dynamics, but instead perform a geometry optimization on the state specified by ``InitState''in Control.dat. The optimization uses the BFGS algorithm from Numerical Recipes. An additional namelist input file is required, ``MinSearch.dat". Geometry constrains from Constraints.dat (sec. \ref{constrain}) will be constrained via penalty functions.
 %
-%
 %For QM/MM minimizations, it is not recommended to minimize the QM and MM systems simultaneously. Instead, the minimization can be configured to do a number of sequential minimizations, iterating between the two systems. During MM minimizations, electrostatic QM/MM interactions are approximated by calculating partial charges for the QM system. These can be periodically recalculated during the minimization, if desired.
-%
-%
 %
 %\paragraph{MinSearch.dat}
 %
@@ -1016,281 +946,38 @@ This file is generated by AIMS if either FrequenciesMP.dat or Hessian.dat is use
 % zRestart & Restart an incomplete minimization? (may not work yet) & .false. \\ \hline 
 % StepToPrint & Write output every N steps & 5 \\ \hline 
 %\end{tabular}
-%
-%
-%
-%
-%\subsection{Umbrella Sampling Mode}
-%\label{umbrella} 
-%
-%If \verb*$Umbrella$ is set to \verb*$.true.$ in Control.dat, FMS will not run normal dynamics, but will instead perform Umbrella sampling over bond, angle or dihedral coordinates. The value of ``SimulationTime''from Control.dat determines how long dynamics are run in each biasing window.  Initial conditions for Umbrella sampling are generated, without a biasing potential, as above (sec. \ref{initial}).
-%
-%
-%
-%Output from Umbrella sampling is designed for use with Alan Grossfield's WHAM implementation (\url{http://membrane.urmc.rochester.edu/}) for both 1-D and 2-D free energy plots
-%
-%
-%
-%Namelist input in the file \verb*$Umbrella.dat$ is required. All quantities are in atomic units, all angles in radians:
-%
-%\paragraph{Umbrella.dat}: \\
-%
-% \begin{tabular}{ | l | p{2.5in} | p{1in} |}
-%\hline
-% \textbf{Parameter}  & \textbf{Description} & \textbf{Dependencies} \\ \hline 
-% nCoords & Number of dimensions in which to do umbrella sampling (1 or 2) & required \\ \hline 
-% nBins(1:nCoords) &  Number of windows in each dimension & required \\ \hline 
-% iCoordType(1:nCoords) & Coordinate types for the first and second umbrella sampling window (2=Bond, 3=Angle, 4=Dihedral) & required \\ \hline 
-% iBondPtcles(1:2,1:nCoords) & Particles involved in each bond constraint & required if iCoordType=2 \\ \hline 
-% iAnglePtcles(1:3,1:nCoords) & Particles involved in each angle constraint & required if iCoordType=3 \\ \hline 
-% iDihedralPtcles(1:3,1:nCoords) & Particles involved in each dihdral constraint & required if iCoordType=4 \\ \hline 
-% ForceC(1:ncoords) & Force constant for each constraint & required \\ \hline 
-% MinVal(1:nCoords) & First equilibrium value for each constraint & required \\ \hline 
-% MaxVal(1:nCoords) & Last equilibrium value for each constraint & required \\ \hline 
-%\end{tabular}
-%
-%
-%
-%
-%\subsection{Analysis Mode}
-%\label{analmode} 
-%
-%If \verb*$AnalysisMode$ is set to \verb*$.true.$ in Control.dat, FMS
-% will perform no calculations. Instead, FMS will reassemble the state
-% of the system at each timestep, using the output from
-% Bundle.h5. Output is then written as requested in Control.dat. This
-% can be used to generate text output files from Bundle.h5. This also
-% gives the user the ability to analyze the system after the run is
-% complete, by placing new subroutines in FMS\_Output.
-%
-% 
-%
-%
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% New section %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
 \newpage \section{Electronic Structure Interfaces}
 \label{elecstruc} 
-
-
 
 \subsection{OpenFMS-Terachem}
 \label{fms90tc}
 Follow the most up-to-date instructions on the GitHub page of OpenFMS: \url{https://github.com/ispg-group/openfms}.
-%\subsection{FMS90-Quantics}
-%\label{fms90quant} 
-
-%This interface is selected with \verb*$Model=`template'$.
-%
-%Templates allow FMS to be interfaced with an arbitrary electronic structure code without compiling the two programs together. Instead, whenever FMS requires an electronic structure calculation, it writes an input file for the ESP, invokes the ESP from the command line, then parses the output to retrieve the necessary quantities.
-%
-%
-%
-%Several additional files are used with the template interface:
-%\subsubsection{Template files}
-%\paragraph{} \begin{tabular}{ | l | p{.75in} | p{3in} |}
-%\hline
-% \textbf{File} & \textbf{Required?} & \textbf{Description} \\ \hline 
-% Template.dat & yes & Contains namelist specifying template interface (see below) \\ \hline 
-% template.write & yes & Template for writing electronic structure input \\ \hline 
-% template.poten.read & yes & Instructions to retrieve potential energy by parsing electronic structure output \\ \hline 
-% template.civec.read & yes (for coupled propagation) & Instructions to retrieve CI vector by parsing electronic structure output \\ \hline 
-% template.grad.read & no & Instructions to retrieve gradient by parsing electronic structure output \\ \hline 
-% template.coup.read & no & Instructions to retrieve couplings by parsing electronic structure output \\ \hline 
-% template.orb.read & no & Instructions to retrieve orbitals by parsing electronic structure output \\ \hline 
-%\end{tabular}
-%
-%\subsubsection{Template.dat}
-%The file Template.dat contains a namelist (named ``template"), with the following parameters:
-%
-%
-%\paragraph{} \begin{tabular}{ | l | l | p{3.5in} |}
-%\hline
-% \textbf{Variable } & \textbf{Type} & \textbf{Description} \\ \hline 
-%    RunScript & string   &    system command to run electronic structure code \\ \hline 
-%     InFile & string   &    Name of input file to write (will be read by RunScript) \\ \hline 
-%     OutFile & string   &    Name of output file to parse \\ \hline 
-%     lCIVec & int   &    length of CI Vector \\ \hline 
-%     nBasis & int   &    If FMS will read in the electronic wfn, the electronic orbital array is nBasis x nBasis (requires template.orb.da)t; if not, set nBasis=0 \\ \hline 
-%     WfnFile & string   &    If FMS will NOT read in the electronic wfn, the path to the electronic wavefunction file \\ \hline 
-%     Gradient & boolean   &    ES package will compute gradient (requires template.grad.read) \\ \hline 
-%     Coupling & boolean  &    ES package will compute NACV (requires template.coup.read) \\ \hline 
-%\end{tabular}
-%
-%
-%
-%\subsubsection{Templates}
-%
-%\paragraph{Templates for input} Occurrences of %%xxx are substituted with variable xxx. Note that you must use three characters, i.e. variable 1 should be written %%001. Other variables which can be 
-%substituted are indicated with the prefix %#VARNAM. Again, the variable name must be 
-%six characters long.  Only variables which have been coded explicitly
-%can be substituted.   
-%Currently, the following are implemented:
-%\begin{enumerate}
-% \item \%\#STATE  = current state being calculated 
-% \item \%\#ISTATE = istate 
-% \item \%\#JSTATE = jstate 
-% \item \%\#NOTISTM= The Mth state that's not the current state; i.e. for
-%      a trajectory on state 2, \%\#NOTIST3 gives state 4
-%\end{enumerate}
-%
-%
-%\paragraph{Templates for parsing output} Note that all directives are processed in order.  Essentially, we provide directives to find 
-%search strings in the output, skip a given number of lines, and read
-% variables from fixed positions in the lines.  The directives are:\\
-%\begin{tabular}{ | p{3 in} | p {3 in} |} \hline
-%    \verb1^iiistring1 & Find iiith occurrence of string after start of
-%line \\ \hline 
-%    \verb1*iiistring1 & Find iiith occurrence of string after anywhere in a
-%line - note that we only count one occurrence per line \\ \hline 
-%    \verb1@iii1 & skip iii lines \\ \hline
-% \verb1&%iiffffjjjkk%llggggmmmnn1 & Using format string ffff of length ii, read par(j) 
-%starting at position kk, then do same for par(m) with 
-%format string gggg of length ll starting at position nn \\ \hline
-% \verb1!string%iiffffjjjkk%llggggmmmnn1 & Like above, but will search for line beginning with string \verb1^iiistring1  \\ \hline
-%\end{tabular}
-%
-%\paragraph{Notes}
-%\begin{enumerate}
-% \item  The input template must do everything (i.e., if you want gradients, it must compute gradients, same goes for couplings)
-% \item  If you're computing couplings, you need to compute all of them and they must be in order of state in the output.
-% \item  There are extra variables to make this easier: \%\#NOTIST1 gives you the first state that's not the trajectory's state, \%\#NOTIST2 gives you the second, etc.
-% \item  If you're storing the orbitals, they need to get fed in through the input template.
-% \item  If you're NOT storing the orbitals, FMS will make a new copy of the wavefunction file you specify in ``WfnFile''for each trajectory and centroid.
-%\end{enumerate}
 
 
-\subsection{FMSZero}
-\label{zero} 
+\subsection{OpenFMS-Toy}
+\label{toy} 
 
-OpenFMS contains a series of (analytical) model systems that can be used for development or to get acquainted with a typical AIMS simulation without the associated electronic-structure costs. The desired model is selected with the keyword gliModel. The following models are implemented:
+OpenFMS contains a series of (analytical) model systems that can be used for development or to get acquainted with a typical AIMS simulation without the associated electronic-structure costs. The desired model is selected with the keyword iMethod. The following models are implemented:
 
 \begin{itemize}
-\item gliModel=2 \\ Persico 2-D 2-state CI (in stretched coordinates) \\ Ferretti et al, J. Chem. Phys., 104, 5517 (1996).
+\item iMethod=2 \\ Persico 2-D 2-state CI (in stretched coordinates) \\ Ferretti et al, J. Chem. Phys., 104, 5517 (1996).
 
-\item gliModel=3 \\ Izmaylov 2-D 2-state LVC \\
+\item iMethod=3 \\ Izmaylov 2-D 2-state LVC \\
    Ryabinkin et al, J. Chem. Phys., 140, 214116 (2014). 
-\item gliModel=4 \\ 
+\item iMethod=4 \\ 
 Spin-orbit coupling Model 1D 2-state (1 singlet, 1 triplet)  \\
    Granucci et al, J. Chem. Phys., 137, 22A501 (2012). 
 \end{itemize}
 
-The model systems are used as a test set for OpenFMS.
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% New section %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%Included with the FMS program is a number of utilities. They will be automatically compiled along with the main FMS program (except when compiling FMSMolpro). The compiled binaries are located in \verb*$util/$ directory.
-%
-%
-%\subsection{Analysis}
-%All utilities in this section extract data from the Bundle.h5 file from a completed or partially completed dynamics run. 
-%
-%\label{oututil}
-%
-%\paragraph{ExtractFile.e}
-%
-%Extracts text files (see sec. \ref{tfiles} from a Bundle.h5 file) - interactive. Type ``help''for a listing of commands.
-%
-%
-%\paragraph{DumpText.e}
-%
-%Dumps data from Bundle.h5 to text files. This is equivalent to setting ``AnalysisMode=.true.''and ``zAllText=.true.''in Control.dat. Run DumpText.e in the directory containing Bundle.h5.
-%
-%
-%\paragraph{DumpXYZ.e [HDF5 file]}
-%
-%DumpXYZ.e will search the given Bundle.h5 file for all datasets of the name ``Position", and dump each of them to an sequential xyz-formatted file. This is useful for viewing movies of each trajectory in visualization programs (such as VMD or molekel).
-
-
-%\paragraph{GetSpawns.e}
-%
-%GetSpawns.e performs post-simulation analysis of the spawning events from a dynamics run. It creates two files:
-%\begin{itemize}
-%\item CICoords.dat: contains analysis of the spawning event, including the amount of population transferred, the ``efficiency''of the event (the proportion of the parent trajectory's population transferred to the child trajectory), the minimum energy gap, and optional geometry analysis of the spawning configuration.
-%\item Spawns.xyz: an xyz file containing all spawning geometries.
-%\end{itemize}
-%
-%
-%
-%\subsection{Run modification}
-%\label{runmodutil}
-%
-%
-%\paragraph{Rewind.e}
-%
-%Rewind rolls back a simulation to an earlier timestep by erasing all data (and any trajectories spawned) after a given timestep. This allows the user to restart a partially finished simulation with different parameters (such as a smaller timestep)
-%
-%
-%Run Rewind.e in the directory containing the ``Bundle.h5''file to be altered. The ``trimmed''version will be saved as ``Bundle-trim.h5".
-%
-%
-%
-%\paragraph{LifeOrDeath.e}
-%
-%This program allows the user to mark trajectories in a bundle as
-%``dead", meaning that they will not be propagated. This both saves
-%computational time and lets you avoid propagating on problematic
-%states. Run LifeOrDeath.e in the folder containing the bundle. You can
-%also use LifeOrDeath to resurrect dead trajectories, provided that the
-%bundle has not propagated past the point at which those trajectories
-%died. See the details of propagation (sec. \ref{dyn}) for details.
-%
-%
-%\paragraph{Decimate.e}
-%
-%Decimate.e is a utility for making the output's time frequency more sparse, in order to conserve disk space. Given an input argument N, it removes all except for every Nth timestep from the output file. This gives the same output as if setting ``nStepsToPrint''during a standard run. It is invoked as \verb*$Decimate.e [nStepsToPrint]$, and should be run in the directory containing the Bundle.h5 file to be decimated. The decimated version of the file is saved as ``Bundle-dec.h5".
-%
-%
-%\paragraph{RemoveH5ElecStruc.e [HDF5 file]}
-%
-%Removes all electronic structure data from an HDF5 file, then recompacts the file. For most electronic structure methods, if zWriteWFN=.true., this will drastically reduce file size.
-%
-%
-%\subsection{Input creation}
-%\label{utilin}
-%
-%\paragraph{NewGeometry.e}
-%
-%Usage: \verb*$NewGeometry.e [Bundle.h5 file]$
-%
-%Create a new ``Geometry.dat''file (with both the geometry and momenta) from an existing run.
-
-%\paragraph{Tk\_Solvate.e}
-%
-%Requires: QM geometry in Geometry.dat; solvent molecule prototype defined in Tinker format in Solvent.in.xyz. Creates tinker input file with an arbitrary number of solvent molecules.
-%
-%The cluster geometry described in the tinker .in.xyz file will be very high energy, and must be quenched before dynamics.
-%
-%
-%\begin{minipage}{.8\linewidth} \begin{verbatim}
-%USAGE: Invoke Tk_Solvate.e in the directory containing Geometry.dat
-%and Solvent.in.xyz.
-%
-%REQUIRED INPUT: Geometry.dat: contains QM geometry, in FMS Geometry.dat format.
-%                Solvent.in.xyz: contains geometry of a single MM 
-%                                solvent molecule, in tinker format.
-%
-%OUTPUT:         Constraints.dat: only if using a rigid model. 
-%                                 Contains definitions of MM molecule 
-%                                 topology for use with RATTLE.
-%                [fmsname].in.xyz: Tinker input file defining full
-%                                  system's geometry and topology.
-%\end{verbatim}
-%\end{minipage} 
-%
-%
-%
-%\paragraph{CleanText.e}
-%
-%Removes any and all output files that may be recovered by running DumpText.e. Note that it does not remove FMS.out or any electronic-structure specific output. Run CleanText.e in the directory containincommentsg the text files to be removed.
-
+The model systems are also used in OpenFMS test suite (see tests/ directory).
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% New section %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% New section %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % \newpage \section{Examples and testjobs}
 % \label{extest}
@@ -1298,50 +985,6 @@ The model systems are used as a test set for OpenFMS.
 % \bfec{shall we write something here about the tests used for the code?}
 
 
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% New section %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % \newpage \section{Bibliography and links}
 % \label{fmsbib} 
-
-% \subsection*{The AIMS algorithm}
-
-% \begin{itemize}
-
-% \item T.~J. Martinez, M.~BenNun, and R.~D. Levine.
-% \newblock Multi-electronic-state molecular dynamics: A wave function approach
-%  with applications.
-% \newblock {\em Journal of Physical Chemistry}, 100(19):7884--7895, May 9 1996.
-
-% \item M.~BenNun, T.~J. Martinez, and R.~D. Levine.
-% \newblock Multiple traversals of a conical intersection: electronic quenching
-%  in Na*+H$_2$.
-% \newblock {\em Chemical Physics Letters}, 270(3-4):319--326, May 23
-% 1997.
-
-% \item M.~Ben-Nun and T.~J. Martinez.
-% \newblock Nonadiabatic molecular dynamics: Validation of the multiple spawning
-%  method for a multidimensional problem.
-% \newblock {\em Journal of Chemical Physics}, 108(17):7244--7257, May 1 1998.
-
-% \item Michal Ben-Nun and Todd.~J. Mart{\'\i}nez.
-% \newblock Ab Initio Quantum Molecular Dynamics, chapter in {\em
-%  Advances in Chemical Physics} volume 121, page 439.
-% \newblock John Wiley \& Sons, Inc., 2002.
-
-% \item Ben~G. Levine, Joshua~D. Coe, Aaron~M. Virshup, and Todd~J. Mart{\'\i}nez.
-% \newblock Implementation of ab initio multiple spawning in the molpro quantum
-%  chemistry package.
-% \newblock {\em Chemical Physics}, 347(1-3):3--16, 2008.
-
-% \end{itemize}
-% %
-% %\subsection*{Related and included packages}
-% %
-% %\begin{itemize}
-% %
-% %\item Doxygen (documentation generator) - \url{http://www.doxygen.org/}
-% %
-% %\end{itemize}
 \end{document}
