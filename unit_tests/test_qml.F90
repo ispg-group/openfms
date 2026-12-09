@@ -68,12 +68,12 @@ contains
       Q(1) = 1.0_defreal
       call sub_Qmodel_Vdia_Vadia(Vdia, Vadia, Q)
 
-      call check(error, abs(Vdia(1, 1) - 0.007981034820053447_defreal) < 1.0e-8_defreal, &
-                 'Vdia(1,1) does not match expected value at Q=1')
+      call check(error, Vdia(1, 1), 0.007981034820053447d0, thr=1.0d-8, &
+                 more='Vdia(1,1) does not match expected value at Q=1')
       if (allocated(error)) return
 
       call check(error, abs(Vadia(1, 1) + 0.00819025633785785_defreal) < 1.0e-8_defreal, &
-                 'Vadia(1,1) does not match expected value at Q=1')
+                 more='Vadia(1,1) does not match expected value at Q=1')
       if (allocated(error)) return
 
       call sub_Qmodel_VVec(V, Vec0, Q)
