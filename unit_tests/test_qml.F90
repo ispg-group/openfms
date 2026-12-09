@@ -26,7 +26,7 @@ contains
       type(error_type), allocatable, intent(out) :: error
 
 #ifdef QuantumModelLib
-      integer(kind=DefInt) :: ndim, nsurf, option, k
+      integer(kind=DefInt) :: ndim, nsurf, option
       logical :: adiabatic
       character(len=20) :: model_name
 
@@ -65,6 +65,9 @@ contains
       allocate (Vec(nsurf, nsurf))
       allocate (Vec0(nsurf, nsurf))
 
+      Vec0 = 0.0_defreal
+      Vec0(1, 1) = 1.0_defreal
+      Vec0(2, 2) = 1.0_defreal
       Q(1) = 1.0_defreal
       call sub_Qmodel_Vdia_Vadia(Vdia, Vadia, Q)
 
@@ -72,19 +75,18 @@ contains
                  more='Vdia(1,1) does not match expected value at Q=1')
       if (allocated(error)) return
 
-      call check(error, abs(Vadia(1, 1) + 0.00819025633785785_defreal) < 1.0e-8_defreal, &
+      call check(error, Vadia(1, 1), -0.00819025633785785d0, thr=1.0d-8, &
                  more='Vadia(1,1) does not match expected value at Q=1')
       if (allocated(error)) return
 
-      call sub_Qmodel_VVec(V, Vec0, Q)
       call sub_Qmodel_VG_NAC_VecVec0(V, G, NAC, Vec, Vec0, Q)
 
-      call check(error, abs(G(1, 1, 1) + 0.002321627711807233_defreal) < 1.0e-8_defreal, &
-                 'G(1,1,1) does not match expected value at Q=1')
+      call check(error, G(1, 1, 1), -0.002321627711807233d0, thr=1.0d-8, &
+                 more='G(1,1,1) does not match expected value at Q=1')
       if (allocated(error)) return
 
-      call check(error, abs(NAC(1, 2, 1) + 0.26313592174137784_defreal) < 1.0e-8_defreal, &
-                 'NAC(1,2,1) does not match expected value at Q=1.0')
+      call check(error, NAC(1, 2, 1), 0.26313592174137784d0, thr=1.0d-8, &
+                 more='NAC(1,2,1) does not match expected value at Q=1.0')
       if (allocated(error)) return
 
       deallocate (NAC)
