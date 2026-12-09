@@ -45,7 +45,7 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
       --interface)
         ESP=${2}
-        if [[ $ESP != "tc" && $ESP != "toy" && $ESP != "quantics" ]]; then
+        if [[ $ESP != "tc" && $ESP != "toy" && $ESP != "quantics" && $ESP != "qml" ]]; then
             echo "ERROR: Unsupported interface target '$ESP'"
             echo "Supported targets: 'toy', 'tc'"
             exit 1
