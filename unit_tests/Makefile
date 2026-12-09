@@ -25,7 +25,7 @@ run: test
 
 # Create a driver binary "test"
 test: main.o $(TESTOBJECTS) $(TESTDRIVEOBJS)
-	$(FC) $(LDFLAGS) main.o $(TESTDRIVEOBJS) $(TESTOBJECTS) $(LIBFMS) $(LIBQML) -fopenmp -o test
+	$(FC) $(LDFLAGS) main.o $(TESTDRIVEOBJS) $(TESTOBJECTS) $(LIBFMS) $(LIBQML) -o test
 
 main.o: main.F90 $(TESTOBJECTS) $(TESTDRIVEOBJS)
 
