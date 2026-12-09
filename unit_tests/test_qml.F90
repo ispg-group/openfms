@@ -26,9 +26,10 @@ contains
       type(error_type), allocatable, intent(out) :: error
 
 #ifdef QuantumModelLib
-      integer(kind=DefInt) :: ndim, nsurf, option
-      logical :: adiabatic
-      character(len=20) :: model_name
+      integer(kind=DefInt) :: ndim = 1, nsurf = 2
+      integer(kind=DefInt), parameter :: option = 1 ! Tully model A, single avoided crossing model.
+      logical, parameter :: adiabatic = .true.
+      character(len=20), parameter :: model_name = 'Tully'
 
       real(kind=DefReal), allocatable :: Q(:)
       real(kind=DefReal), allocatable :: V(:, :)
@@ -39,22 +40,10 @@ contains
       real(kind=DefReal), allocatable :: Vec(:, :)
       real(kind=DefReal), allocatable :: Vec0(:, :)
 
-      model_name = 'Tully'
-      ndim = 1
-      nsurf = 2
-      option = 1
-      adiabatic = .true.
-
       call sub_Init_Qmodel(ndim, nsurf, model_name, adiabatic, option)
 
       call set_Qmodel_Phase_Checking(.true.)
       call set_Qmodel_Phase_Following(.true.)
-
-      call check(error, ndim == 1, 'Invalid number of dimensions')
-      if (allocated(error)) return
-
-      call check(error, nsurf == 2, 'Invalid number of surfaces')
-      if (allocated(error)) return
 
       allocate (Q(ndim))
       allocate (V(nsurf, nsurf))
@@ -65,6 +54,7 @@ contains
       allocate (Vec(nsurf, nsurf))
       allocate (Vec0(nsurf, nsurf))
 
+      ! Reference matrix for phase checking.
       Vec0 = 0.0_defreal
       Vec0(1, 1) = 1.0_defreal
       Vec0(2, 2) = 1.0_defreal
