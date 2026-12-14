@@ -581,8 +581,6 @@ contains
       complex(kind=DefComp), intent(in), optional :: S_ij_precalc
       complex(kind=DefComp) :: V
 
-      ! enumerated type for cases
-      integer :: mode
       ! allow(C081)
       type t_coup_mode
          integer :: A = 1
@@ -596,6 +594,8 @@ contains
          integer :: I = 9
       end type t_coup_mode
       type(t_coup_mode), parameter :: modes = t_coup_mode()
+      ! enumerated type
+      integer :: mode
 
       integer(kind=DefInt) :: it, jt, & ! label of trajectories
                               is, js ! state labels
@@ -619,26 +619,28 @@ contains
       complex(kind=DefComp) :: SOC_ij ! SOCoupling
 
       call cpu_time(time_tmp1)
-! work out what we are doing
+
+      ! work out what we are doing
       if (.not. present(T_j)) then
          mode = modes%A ! case(A) is equal to case(E), so only one of them is called
       else
-! GAIMS changed
+
          it = T_i%TrajID; jt = T_j%TrajID
          Msi = T_i%Ms; Msj = T_j%Ms
          CBFi = T_i%CBF; CBFj = T_j%CBF
-! GAIMS end changed
-!bfec
          is = T_i%StateID; js = T_j%StateID
 
+         ! Two singlet trajectories
          if ((T_i%triplet .eqv. .false.) .and. (T_j%triplet .eqv. .false.)) then ! (1)
             if (is == js) then
                mode = modes%B
             else
                mode = modes%C
             end if
+            ! One singlet and one triplet
          else if (.not. (T_i%triplet .and. T_j%triplet)) then ! (2)
             mode = modes%D
+            ! two triplet trajectories
          else ! (3)
             if (is == js) then
                if (CBFi == CBFj) then
@@ -656,11 +658,7 @@ contains
          end if
       end if
 
-!write(fmiOut,*) "Mode =", mode
-!write(fmiOut,*) "Trajectory ",it, " on state ",is," coupled to"
-!write(fmiOut,*) "Trajectory ",jt, " on state ",js," via mode",mode
-
-      ! TODO: Cases D-I are only implemented with centroids
+      ! TODO: Linear interpolation not implemented for GAIMS
       if (.not. glzCentroids .and. mode > modes%C) then
          call FMS_DieError('overlap_V_trajectory :: glzCentroids=.false. not implemented for this mode')
          V = (0.d0, 0.d0)
