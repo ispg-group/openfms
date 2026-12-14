@@ -208,7 +208,8 @@ contains
       call create_singlet(Tj, 2, 1, 0.05d0, [0.20d0, 0.70d0])
 
       S = overlap(Ti, Tj)
-      call check(error, S, (0.98962895682852869d0, 0.91802656807409955d-1), more='Test setup: overlap should be non-negligible')
+      call check(error, S, (0.98962895682852869d0, 0.91802656807409955d-1), thr=atol, &
+                 more='Test setup: overlap should be non-negligible')
       if (allocated(error)) return
 
       V = overlap_V(Ti, Tj)
@@ -238,21 +239,21 @@ contains
       glzCentroids = .true.
       gldOLapThresh = 1.d-8
 
-      call create_singlet(Ti, 1_defint, 1_defint, 0.d0, [0.10d0, 0.50d0])
-      call create_singlet(Tj, 2_defint, 1_defint, 0.05d0, [0.20d0, 0.70d0])
-      call create_singlet(Tc, 3_defint, 1_defint, 0.025d0, [0.33d0, 0.90d0])
+      call create_singlet(Ti, 1, 1, 0.d0, [0.10d0, 0.50d0])
+      call create_singlet(Tj, 2, 1, 0.05d0, [0.20d0, 0.70d0])
+      call create_singlet(Tc, 3, 1, 0.025d0, [0.33d0, 0.90d0])
       Tc%CentID = [1, 2]
 
       S = overlap(Ti, Tj)
       V = overlap_V(Ti, Tj, Tc)
       expected = S * 0.33d0
-      call check(error, abs(V - expected) < atol, 'V should be S * potential at the centroid')
+      call check(error, V, expected, thr=atol, more='V should be S * potential at the centroid')
       if (allocated(error)) return
 
       ! centroid ordering should not matter
       Tc%CentID = [2, 1]
       V = overlap_V(Ti, Tj, Tc)
-      call check(error, abs(V - expected) < atol, 'V should not depend on centroid ID ordering')
+      call check(error, V, expected, thr=atol, more='V should not depend on centroid ID ordering')
       if (allocated(error)) return
 
       call Ti%destroy()
@@ -272,11 +273,11 @@ contains
       ! |S| <= 1, so every overlap is below this threshold
       gldOLapThresh = 2.d0
 
-      call create_singlet(Ti, 1_defint, 1_defint, 0.d0, [0.10d0, 0.50d0])
-      call create_singlet(Tj, 2_defint, 1_defint, 0.05d0, [0.20d0, 0.70d0])
+      call create_singlet(Ti, 1, 1, 0.d0, [0.10d0, 0.50d0])
+      call create_singlet(Tj, 2, 1, 0.05d0, [0.20d0, 0.70d0])
 
       V = overlap_V(Ti, Tj)
-      call check(error, abs(V) < atol, 'V should vanish for negligible overlap')
+      call check(error, V, (0.d0, 0.d0), thr=atol, more='V should vanish for negligible overlap')
       if (allocated(error)) return
 
       call Ti%destroy()
@@ -294,16 +295,16 @@ contains
       glzCentroids = .true.
       gldOLapThresh = 2.d0
 
-      call create_singlet(Ti, 1_defint, 1_defint, 0.d0, [0.10d0, 0.50d0])
-      call create_singlet(Tj, 2_defint, 1_defint, 0.05d0, [0.20d0, 0.70d0])
-      call create_singlet(Tc, 3_defint, 1_defint, 0.025d0, [0.33d0, 0.90d0])
+      call create_singlet(Ti, 1, 1, 0.d0, [0.10d0, 0.50d0])
+      call create_singlet(Tj, 2, 1, 0.05d0, [0.20d0, 0.70d0])
+      call create_singlet(Tc, 3, 1, 0.025d0, [0.33d0, 0.90d0])
       Tc%CentID = [1, 2]
       Tc%ESFlags%zIgnoreErrors = .false.
 
       V = overlap_V(Ti, Tj, Tc)
-      call check(error, abs(V) < atol, 'V should vanish for negligible overlap')
+      call check(error, V, (0.d0, 0.d0), thr=atol, more='V should vanish for negligible overlap')
       if (allocated(error)) return
-      call check(error, Tc%ESFlags%zIgnoreErrors, 'Centroid should be flagged to ignore errors')
+      call check(error, Tc%ESFlags%zIgnoreErrors, more='Centroid should be flagged to ignore errors')
       if (allocated(error)) return
 
       call Ti%destroy()
@@ -322,9 +323,9 @@ contains
       glzCentroids = .true.
       gldOLapThresh = 1.d-8
 
-      call create_singlet(Ti, 1_defint, 1_defint, 0.d0, [0.10d0, 0.50d0])
-      call create_singlet(Tj, 2_defint, 1_defint, 0.05d0, [0.20d0, 0.70d0])
-      call create_singlet(Tc, 3_defint, 1_defint, 0.025d0, [0.33d0, 0.90d0])
+      call create_singlet(Ti, 1, 1, 0.d0, [0.10d0, 0.50d0])
+      call create_singlet(Tj, 2, 1, 0.05d0, [0.20d0, 0.70d0])
+      call create_singlet(Tc, 3, 1, 0.025d0, [0.33d0, 0.90d0])
       Tc%CentID = [1, 3]
 
       V = overlap_V(Ti, Tj, Tc)
@@ -348,8 +349,8 @@ contains
       gldOLapThresh = 1.d-8
 
       ! Same CBF, so that the (absent) centroid is not dereferenced before the check
-      call create_singlet(Ti, 1_defint, 1_defint, 0.d0, [0.10d0, 0.50d0])
-      call create_singlet(Tj, 2_defint, 1_defint, 0.05d0, [0.20d0, 0.70d0])
+      call create_singlet(Ti, 1, 1, 0.d0, [0.10d0, 0.50d0])
+      call create_singlet(Tj, 2, 1, 0.05d0, [0.20d0, 0.70d0])
       Tj%CBF = Ti%CBF
 
       V = overlap_V(Ti, Tj)
