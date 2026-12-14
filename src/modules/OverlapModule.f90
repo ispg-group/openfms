@@ -598,7 +598,6 @@ contains
       type(t_coup_mode), parameter :: modes = t_coup_mode()
 
       integer(kind=DefInt) :: it, jt, & ! label of trajectories
-                              ic, jc, & ! centroid's labels
                               is, js ! state labels
 
       logical :: cent_match
@@ -630,9 +629,6 @@ contains
          CBFi = T_i%CBF; CBFj = T_j%CBF
 ! GAIMS end changed
 !bfec
-         if (glzCentroids .and. (CBFi /= CBFj) .and. present(T_c)) then
-            ic = T_c%CentID(1); jc = T_c%CentID(2)
-         end if
          is = T_i%StateID; js = T_j%StateID
 
          if ((T_i%triplet .eqv. .false.) .and. (T_j%triplet .eqv. .false.)) then ! (1)
@@ -664,6 +660,13 @@ contains
 !write(fmiOut,*) "Trajectory ",it, " on state ",is," coupled to"
 !write(fmiOut,*) "Trajectory ",jt, " on state ",js," via mode",mode
 
+      ! TODO: Cases D-I are only implemented with centroids
+      if (.not. glzCentroids .and. mode > modes%C) then
+         call FMS_DieError('overlap_V_trajectory :: glzCentroids=.false. not implemented for this mode')
+         V = (0.d0, 0.d0)
+         return
+      end if
+
       select case (mode)
       case (modes%B, modes%C, modes%D, modes%G, modes%H, modes%I)
          ! check that the correct centroid was passed
@@ -675,7 +678,8 @@ contains
                return
             end if
 
-            cent_match = (CBFi == ic .and. CBFj == jc) .or. (CBFj == ic .and. CBFi == jc)
+            cent_match = (CBFi == T_c%CentID(1) .and. CBFj == T_c%CentID(2)) &
+                         .or. (CBFj == T_c%CentID(1) .and. CBFi == T_c%CentID(2))
             if (.not. cent_match) then
                call FMS_DieError('overlap_V_trajectory :: centroids dont match')
                V = (0.d0, 0.d0)
