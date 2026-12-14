@@ -2,7 +2,7 @@ module test_overlap
    use testdrive, only: new_unittest, unittest_type, error_type, check
    use testutils, only: check_dieerror_called
    use GlobalModule
-   use OverlapModule, only: overlap, overlap_S_dot, overlap_V
+   use OverlapModule, only: overlap, overlap_S_dot, overlap_V, overlap_dx_M_trajectory
    use TrajectoryModule
    implicit none
    private
@@ -25,6 +25,18 @@ contains
                   new_unittest('overlap_V_case_B_centroids', test_overlap_V_case_B_centroids), &
                   new_unittest('overlap_V_case_B_small_overlap_no_centroids', test_overlap_V_case_B_small_overlap_nocent), &
                   new_unittest('overlap_V_case_B_small_overlap_centroids', test_overlap_V_case_B_small_overlap_cent), &
+                  new_unittest('overlap_V_case_C_no_centroids', test_overlap_V_case_C_no_centroids), &
+                  new_unittest('overlap_V_case_C_centroids', test_overlap_V_case_C_centroids), &
+                  new_unittest('overlap_V_case_D', test_overlap_V_case_D), &
+                  new_unittest('overlap_V_case_F', test_overlap_V_case_F), &
+                  new_unittest('overlap_V_case_G_different_ms', test_overlap_V_case_G_different_ms), &
+                  new_unittest('overlap_V_case_G_same_ms', test_overlap_V_case_G_same_ms), &
+                  new_unittest('overlap_V_case_H_same_cbf', test_overlap_V_case_H_same_cbf), &
+                  new_unittest('overlap_V_case_H_different_cbf', test_overlap_V_case_H_different_cbf), &
+                  new_unittest('overlap_V_case_I_large_ms_difference', test_overlap_V_case_I_large_ms_diff), &
+                  new_unittest('overlap_V_case_I_same_cbf', test_overlap_V_case_I_same_cbf), &
+                  new_unittest('overlap_V_case_I_soc', test_overlap_V_case_I_soc), &
+                  new_unittest('overlap_V_no_centroids_not_implemented', test_overlap_V_no_centroids_not_implemented), &
                   new_unittest('overlap_V_centroid_mismatch', test_overlap_V_centroid_mismatch), &
                   new_unittest('overlap_V_centroid_missing', test_overlap_V_centroid_missing) &
                   ]
@@ -311,6 +323,375 @@ contains
       call Tj%destroy()
       call Tc%destroy()
    end subroutine test_overlap_V_case_B_small_overlap_cent
+
+   !> Sets the coupling between states 1 and 2 of a trajectory and marks it as up to date
+   subroutine set_coupling_12(T, coupling)
+      type(t_trajectory), intent(inout) :: T
+      real(kind=DefReal), intent(in) :: coupling(6)
+
+      T%ElecStruc%DerivMat(1, 2, :) = coupling
+      T%ElecStruc%DerivMat(2, 1, :) = -coupling
+      T%ESFlags%ZDerivCurrent(1, 2) = .true.
+      T%ESFlags%ZDerivCurrent(2, 1) = .true.
+   end subroutine set_coupling_12
+
+   !> Case C without centroids: V = -F_ij . <X_i|P/M|X_j>, where F_ij is the average of the
+   !> couplings of the two trajectories
+   subroutine test_overlap_V_case_C_no_centroids(error)
+      type(error_type), allocatable, intent(out) :: error
+      type(t_trajectory) :: Ti, Tj
+      complex(kind=DefReal) :: V, S, expected, dx_M(6)
+      real(kind=DefReal) :: F_i(6), F_j(6)
+
+      glzSPA1_SOC_model = .false.
+      glzxfaims = .false.
+      glzCentroids = .false.
+      gldOLapThresh = 1.d-8
+      NSing = 2
+
+      F_i = [0.3d0, 0.1d0, 0.d0, -0.2d0, 0.d0, 0.4d0]
+      F_j = [0.5d0, -0.1d0, 0.2d0, 0.1d0, 0.3d0, 0.d0]
+
+      call create_singlet(Ti, 1, 1, 0.d0, [0.10d0, 0.50d0])
+      call create_singlet(Tj, 2, 2, 0.05d0, [0.20d0, 0.70d0])
+      call set_coupling_12(Ti, F_i)
+      call set_coupling_12(Tj, F_j)
+
+      S = overlap(Ti, Tj)
+      dx_M = overlap_dx_M_trajectory(Ti, Tj, S)
+      call check(error, abs(sum(dx_M)) > 1.d-6, more='Test setup: <P/M> should be non-zero')
+      if (allocated(error)) return
+
+      V = overlap_V(Ti, Tj)
+      expected = -sum(0.5d0 * (F_i + F_j) * dx_M)
+      call check(error, V, expected, thr=atol, more='V should be -F_avg . <P/M>')
+      if (allocated(error)) return
+
+      call Ti%destroy()
+      call Tj%destroy()
+   end subroutine test_overlap_V_case_C_no_centroids
+
+   !> Case C with centroids: V = -F_ij(X_c) . <X_i|P/M|X_j>
+   subroutine test_overlap_V_case_C_centroids(error)
+      type(error_type), allocatable, intent(out) :: error
+      type(t_trajectory) :: Ti, Tj, Tc
+      complex(kind=DefReal) :: V, S, expected, dx_M(6)
+      real(kind=DefReal) :: F_c(6)
+
+      glzSPA1_SOC_model = .false.
+      glzxfaims = .false.
+      glzCentroids = .true.
+      gldOLapThresh = 1.d-8
+      NSing = 2
+
+      F_c = [0.7d0, 0.2d0, -0.3d0, 0.1d0, 0.d0, 0.6d0]
+
+      call create_singlet(Ti, 1, 1, 0.d0, [0.10d0, 0.50d0])
+      call create_singlet(Tj, 2, 2, 0.05d0, [0.20d0, 0.70d0])
+      call create_singlet(Tc, 3, 1, 0.025d0, [0.33d0, 0.90d0])
+      Tc%CentID = [1, 2]
+      ! Couplings of Ti and Tj must be ignored, only the centroid one counts
+      call set_coupling_12(Ti, [9.d0, 9.d0, 9.d0, 9.d0, 9.d0, 9.d0])
+      call set_coupling_12(Tj, [8.d0, 8.d0, 8.d0, 8.d0, 8.d0, 8.d0])
+      call set_coupling_12(Tc, F_c)
+
+      S = overlap(Ti, Tj)
+      dx_M = overlap_dx_M_trajectory(Ti, Tj, S)
+      V = overlap_V(Ti, Tj, Tc)
+      expected = -sum(F_c * dx_M)
+      call check(error, V, expected, thr=atol, more='V should be -F(X_c) . <P/M>')
+      if (allocated(error)) return
+
+      call Ti%destroy()
+      call Tj%destroy()
+      call Tc%destroy()
+   end subroutine test_overlap_V_case_C_centroids
+
+   !> Creates a triplet trajectory (3 states) with a preset potential energy
+   subroutine create_triplet(T, traj_id, cbf, state, ms, x_shift, pot)
+      type(t_trajectory), intent(out) :: T
+      integer(kind=DefInt), intent(in) :: traj_id, cbf, state, ms
+      real(kind=DefReal), intent(in) :: x_shift
+      real(kind=DefReal), intent(in) :: pot(3)
+
+      call create_singlet(T, traj_id, state, x_shift, pot)
+      T%triplet = .true.
+      T%CBF = cbf
+      T%Ms = ms
+   end subroutine create_triplet
+
+   !> Case D: singlet-triplet coupling, V = S_ij * SOC_ij(X_c)
+   subroutine test_overlap_V_case_D(error)
+      type(error_type), allocatable, intent(out) :: error
+      type(t_trajectory) :: Ti, Tj, Tc
+      complex(kind=DefReal) :: V, S, expected
+      complex(kind=DefReal), parameter :: soc = (0.004d0, 0.001d0)
+
+      glzSPA1_SOC_model = .false.
+      glzxfaims = .false.
+      glzCentroids = .true.
+      gldOLapThresh = 1.d-8
+
+      ! Ms is used as an index into SOMat, so it must be in 1..3 even for the singlet
+      call create_singlet(Ti, 1, 1, 0.d0, [0.1d0, 0.5d0, 0.8d0])
+      Ti%Ms = 1
+      call create_triplet(Tj, 2, 2, 2, 2, 0.05d0, [0.2d0, 0.7d0, 0.9d0])
+      call create_triplet(Tc, 3, 3, 1, 1, 0.025d0, [0.3d0, 0.6d0, 0.95d0])
+      Tc%CentID = [1, 2]
+      ! SOMat(state_i, state_j, Ms_i, Ms_j)
+      Tc%ElecStruc%SOMat(1, 2, 1, 2) = soc
+      Tc%ESFlags%ZSOMCurrent(1, 2, 1, 2) = .true.
+
+      S = overlap(Ti, Tj)
+      V = overlap_V(Ti, Tj, Tc)
+      expected = S * soc
+      call check(error, V, expected, thr=atol, more='V should be S * SOC(X_c) in case D')
+      if (allocated(error)) return
+
+      call Ti%destroy()
+      call Tj%destroy()
+      call Tc%destroy()
+   end subroutine test_overlap_V_case_D
+
+   !> Case F: same state, same contracted basis function (CBF), V = 0
+   subroutine test_overlap_V_case_F(error)
+      type(error_type), allocatable, intent(out) :: error
+      type(t_trajectory) :: Ti, Tj
+      complex(kind=DefReal) :: V
+
+      glzSPA1_SOC_model = .false.
+      glzxfaims = .false.
+      glzCentroids = .true.
+      gldOLapThresh = 1.d-8
+
+      call create_triplet(Ti, 1, 1, 2, 1, 0.d0, [0.1d0, 0.5d0, 0.8d0])
+      call create_triplet(Tj, 2, 1, 2, 1, 0.05d0, [0.2d0, 0.7d0, 0.9d0])
+
+      V = overlap_V(Ti, Tj)
+      call check(error, V, (0.d0, 0.d0), thr=atol, more='V should vanish in case F')
+      if (allocated(error)) return
+
+      call Ti%destroy()
+      call Tj%destroy()
+   end subroutine test_overlap_V_case_F
+
+   !> Case G, different Ms: V = 0
+   subroutine test_overlap_V_case_G_different_ms(error)
+      type(error_type), allocatable, intent(out) :: error
+      type(t_trajectory) :: Ti, Tj, Tc
+      complex(kind=DefReal) :: V
+
+      glzSPA1_SOC_model = .false.
+      glzxfaims = .false.
+      glzCentroids = .true.
+      gldOLapThresh = 1.d-8
+
+      call create_triplet(Ti, 1, 1, 2, 1, 0.d0, [0.1d0, 0.5d0, 0.8d0])
+      call create_triplet(Tj, 2, 2, 2, 2, 0.05d0, [0.2d0, 0.7d0, 0.9d0])
+      call create_triplet(Tc, 3, 3, 2, 1, 0.025d0, [0.3d0, 0.6d0, 0.95d0])
+      Tc%CentID = [1, 2]
+
+      V = overlap_V(Ti, Tj, Tc)
+      call check(error, V, (0.d0, 0.d0), thr=atol, more='V should vanish for different Ms in case G')
+      if (allocated(error)) return
+
+      call Ti%destroy()
+      call Tj%destroy()
+      call Tc%destroy()
+   end subroutine test_overlap_V_case_G_different_ms
+
+   !> Case G, same Ms: V = S_ij * V(X_c)
+   subroutine test_overlap_V_case_G_same_ms(error)
+      type(error_type), allocatable, intent(out) :: error
+      type(t_trajectory) :: Ti, Tj, Tc
+      complex(kind=DefReal) :: V, S, expected
+
+      glzSPA1_SOC_model = .false.
+      glzxfaims = .false.
+      glzCentroids = .true.
+      gldOLapThresh = 1.d-8
+
+      call create_triplet(Ti, 1, 1, 2, 1, 0.d0, [0.1d0, 0.5d0, 0.8d0])
+      call create_triplet(Tj, 2, 2, 2, 1, 0.05d0, [0.2d0, 0.7d0, 0.9d0])
+      call create_triplet(Tc, 3, 3, 2, 1, 0.025d0, [0.3d0, 0.6d0, 0.95d0])
+      Tc%CentID = [1, 2]
+
+      S = overlap(Ti, Tj)
+      V = overlap_V(Ti, Tj, Tc)
+      expected = S * 0.6d0
+      call check(error, V, expected, thr=atol, more='V should be S * potential at the centroid in case G')
+      if (allocated(error)) return
+
+      call Ti%destroy()
+      call Tj%destroy()
+      call Tc%destroy()
+   end subroutine test_overlap_V_case_G_same_ms
+
+   !> Case H, same CBF: V = 0
+   subroutine test_overlap_V_case_H_same_cbf(error)
+      type(error_type), allocatable, intent(out) :: error
+      type(t_trajectory) :: Ti, Tj, Tc
+      complex(kind=DefReal) :: V
+
+      glzSPA1_SOC_model = .false.
+      glzxfaims = .false.
+      glzCentroids = .true.
+      gldOLapThresh = 1.d-8
+
+      call create_triplet(Ti, 1, 1, 2, 1, 0.d0, [0.1d0, 0.5d0, 0.8d0])
+      call create_triplet(Tj, 2, 1, 3, 1, 0.05d0, [0.2d0, 0.7d0, 0.9d0])
+      call create_triplet(Tc, 3, 1, 2, 1, 0.025d0, [0.3d0, 0.6d0, 0.95d0])
+      Tc%CentID = [1, 1]
+
+      V = overlap_V(Ti, Tj, Tc)
+      call check(error, V, (0.d0, 0.d0), thr=atol, more='V should vanish for the same CBF in case H')
+      if (allocated(error)) return
+
+      call Ti%destroy()
+      call Tj%destroy()
+      call Tc%destroy()
+   end subroutine test_overlap_V_case_H_same_cbf
+
+   !> Case H, different CBFs: V = F_ij(X_c) . <X_i|P/M|X_j>
+   subroutine test_overlap_V_case_H_different_cbf(error)
+      type(error_type), allocatable, intent(out) :: error
+      type(t_trajectory) :: Ti, Tj, Tc
+      complex(kind=DefReal) :: V, S, expected, dx_M(6)
+      real(kind=DefReal) :: F_c(6)
+
+      glzSPA1_SOC_model = .false.
+      glzxfaims = .false.
+      glzCentroids = .true.
+      gldOLapThresh = 1.d-8
+      ! States 2 and 3 are both triplets, so that the coupling is not zeroed out
+      NSing = 1
+
+      F_c = [0.7d0, 0.2d0, -0.3d0, 0.1d0, 0.d0, 0.6d0]
+
+      call create_triplet(Ti, 1, 1, 2, 1, 0.d0, [0.1d0, 0.5d0, 0.8d0])
+      call create_triplet(Tj, 2, 2, 3, 1, 0.05d0, [0.2d0, 0.7d0, 0.9d0])
+      call create_triplet(Tc, 3, 3, 2, 1, 0.025d0, [0.3d0, 0.6d0, 0.95d0])
+      Tc%CentID = [1, 2]
+      Tc%ElecStruc%DerivMat(2, 3, :) = F_c
+      Tc%ESFlags%ZDerivCurrent(2, 3) = .true.
+
+      S = overlap(Ti, Tj)
+      dx_M = overlap_dx_M_trajectory(Ti, Tj, S)
+      V = overlap_V(Ti, Tj, Tc)
+      expected = sum(F_c * dx_M)
+      call check(error, V, expected, thr=atol, more='V should be F(X_c) . <P/M> in case H')
+      if (allocated(error)) return
+
+      call Ti%destroy()
+      call Tj%destroy()
+      call Tc%destroy()
+   end subroutine test_overlap_V_case_H_different_cbf
+
+   !> Case I, |Ms_i - Ms_j| > 1: V = 0
+   subroutine test_overlap_V_case_I_large_ms_diff(error)
+      type(error_type), allocatable, intent(out) :: error
+      type(t_trajectory) :: Ti, Tj, Tc
+      complex(kind=DefReal) :: V
+
+      glzSPA1_SOC_model = .false.
+      glzxfaims = .false.
+      glzCentroids = .true.
+      gldOLapThresh = 1.d-8
+
+      call create_triplet(Ti, 1, 1, 2, 1, 0.d0, [0.1d0, 0.5d0, 0.8d0])
+      call create_triplet(Tj, 2, 2, 3, 3, 0.05d0, [0.2d0, 0.7d0, 0.9d0])
+      call create_triplet(Tc, 3, 3, 2, 1, 0.025d0, [0.3d0, 0.6d0, 0.95d0])
+      Tc%CentID = [1, 2]
+
+      V = overlap_V(Ti, Tj, Tc)
+      call check(error, V, (0.d0, 0.d0), thr=atol, more='V should vanish for |Ms_i - Ms_j| > 1 in case I')
+      if (allocated(error)) return
+
+      call Ti%destroy()
+      call Tj%destroy()
+      call Tc%destroy()
+   end subroutine test_overlap_V_case_I_large_ms_diff
+
+   !> Case I, same CBF: V = 0
+   subroutine test_overlap_V_case_I_same_cbf(error)
+      type(error_type), allocatable, intent(out) :: error
+      type(t_trajectory) :: Ti, Tj, Tc
+      complex(kind=DefReal) :: V
+
+      glzSPA1_SOC_model = .false.
+      glzxfaims = .false.
+      glzCentroids = .true.
+      gldOLapThresh = 1.d-8
+
+      call create_triplet(Ti, 1, 1, 2, 1, 0.d0, [0.1d0, 0.5d0, 0.8d0])
+      call create_triplet(Tj, 2, 1, 3, 2, 0.05d0, [0.2d0, 0.7d0, 0.9d0])
+      call create_triplet(Tc, 3, 1, 2, 1, 0.025d0, [0.3d0, 0.6d0, 0.95d0])
+      Tc%CentID = [1, 1]
+
+      V = overlap_V(Ti, Tj, Tc)
+      call check(error, V, (0.d0, 0.d0), thr=atol, more='V should vanish for the same CBF in case I')
+      if (allocated(error)) return
+
+      call Ti%destroy()
+      call Tj%destroy()
+      call Tc%destroy()
+   end subroutine test_overlap_V_case_I_same_cbf
+
+   !> Case I, different CBFs and Ms differing by one: V = S_ij * SOC_ij(X_c)
+   subroutine test_overlap_V_case_I_soc(error)
+      type(error_type), allocatable, intent(out) :: error
+      type(t_trajectory) :: Ti, Tj, Tc
+      complex(kind=DefReal) :: V, S, expected
+      complex(kind=DefReal), parameter :: soc = (0.003d0, -0.002d0)
+
+      glzSPA1_SOC_model = .false.
+      glzxfaims = .false.
+      glzCentroids = .true.
+      gldOLapThresh = 1.d-8
+
+      call create_triplet(Ti, 1, 1, 2, 1, 0.d0, [0.1d0, 0.5d0, 0.8d0])
+      call create_triplet(Tj, 2, 2, 3, 2, 0.05d0, [0.2d0, 0.7d0, 0.9d0])
+      call create_triplet(Tc, 3, 3, 2, 1, 0.025d0, [0.3d0, 0.6d0, 0.95d0])
+      Tc%CentID = [1, 2]
+      ! SOMat(state_i, state_j, Ms_i, Ms_j)
+      Tc%ElecStruc%SOMat(2, 3, 1, 2) = soc
+      Tc%ESFlags%ZSOMCurrent(2, 3, 1, 2) = .true.
+
+      S = overlap(Ti, Tj)
+      V = overlap_V(Ti, Tj, Tc)
+      expected = S * soc
+      call check(error, V, expected, thr=atol, more='V should be S * SOC(X_c) in case I')
+      if (allocated(error)) return
+
+      call Ti%destroy()
+      call Tj%destroy()
+      call Tc%destroy()
+   end subroutine test_overlap_V_case_I_soc
+
+   !> Cases D-I are not implemented without centroids
+   subroutine test_overlap_V_no_centroids_not_implemented(error)
+      type(error_type), allocatable, intent(out) :: error
+      type(t_trajectory) :: Ti, Tj
+      complex(kind=DefReal) :: V
+
+      glzSPA1_SOC_model = .false.
+      glzxfaims = .false.
+      glzCentroids = .false.
+      gldOLapThresh = 1.d-8
+
+      ! case G
+      call create_triplet(Ti, 1, 1, 2, 1, 0.d0, [0.1d0, 0.5d0, 0.8d0])
+      call create_triplet(Tj, 2, 2, 2, 1, 0.05d0, [0.2d0, 0.7d0, 0.9d0])
+
+      V = overlap_V(Ti, Tj)
+      call check_dieerror_called(error, 'overlap_V_trajectory :: glzCentroids=.false. not implemented for this mode')
+      if (allocated(error)) return
+      call check(error, V, (0.d0, 0.d0), thr=atol, more='V should be zero after the error')
+      if (allocated(error)) return
+
+      call Ti%destroy()
+      call Tj%destroy()
+   end subroutine test_overlap_V_no_centroids_not_implemented
 
    !> With centroids enabled, passing a centroid for different trajectories is an error
    subroutine test_overlap_V_centroid_mismatch(error)
