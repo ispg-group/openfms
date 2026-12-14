@@ -155,15 +155,15 @@ contains
 
       V = overlap_V(T)
 
-      call check(error, real(V), pot(2), thr=atol, message='V should equal potential energy of the trajectory state')
+      call check(error, real(V), pot(2), thr=atol, more='V should equal potential energy of the trajectory state')
       if (allocated(error)) return
-      call check(error, aimag(V), 0.d0, thr=atol, message='V should be purely real in case A')
+      call check(error, aimag(V), 0.d0, thr=atol, more='V should be purely real in case A')
       if (allocated(error)) return
 
       ! Modified potential (e.g. SMD) must be included
       T%ElecStruc%ModPot = 0.01d0
       V = overlap_V(T)
-      call check(error, real(V), pot(2) + 0.01d0, thr=atol, message='V should include ModPot')
+      call check(error, real(V), pot(2) + 0.01d0, thr=atol, more='V should include ModPot')
       if (allocated(error)) return
 
       call T%destroy()
@@ -177,7 +177,7 @@ contains
       real(kind=DefReal), intent(in) :: x_shift
       real(kind=DefReal), intent(in) :: pot(:)
 
-      call T%create(numparticles=2_defint, numstates=size(pot, kind=DefInt))
+      call T%create(numparticles=2, numstates=size(pot, kind=DefInt))
       T%TrajID = traj_id
       T%CBF = traj_id
       T%StateID = state
@@ -204,23 +204,23 @@ contains
       glzCentroids = .false.
       gldOLapThresh = 1.d-8
 
-      call create_singlet(Ti, 1_defint, 1_defint, 0.d0, [0.10d0, 0.50d0])
-      call create_singlet(Tj, 2_defint, 1_defint, 0.05d0, [0.20d0, 0.70d0])
+      call create_singlet(Ti, 1, 1, 0.d0, [0.10d0, 0.50d0])
+      call create_singlet(Tj, 2, 1, 0.05d0, [0.20d0, 0.70d0])
 
       S = overlap(Ti, Tj)
-      call check(error, abs(S) > 1.d-3, 'Test setup: overlap should be non-negligible')
+      call check(error, S, (0.98962895682852869d0, 0.91802656807409955d-1), more='Test setup: overlap should be non-negligible')
       if (allocated(error)) return
 
       V = overlap_V(Ti, Tj)
       expected = S * 0.5d0 * (0.10d0 + 0.20d0)
-      call check(error, abs(V - expected) < atol, 'V should be S * average potential')
+      call check(error, V, expected, thr=atol, more='V should be S * average potential')
       if (allocated(error)) return
 
       ! precalculated overlap must be used instead of recomputing
       S_pre = (0.3d0, -0.2d0)
       V = overlap_V(Ti, Tj, S_ij_precalc=S_pre)
       expected = S_pre * 0.5d0 * (0.10d0 + 0.20d0)
-      call check(error, abs(V - expected) < atol, 'V should use precalculated overlap')
+      call check(error, V, expected, thr=atol, more='V should use precalculated overlap')
       if (allocated(error)) return
 
       call Ti%destroy()
