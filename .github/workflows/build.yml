@@ -27,9 +27,7 @@ jobs:
         toolchain:
           - {compiler: gfortran, version: latest}
           - {compiler: ifx, version: latest}
-          # Nvidia compiler results are flaky, probably due to
-          # https://forums.developer.nvidia.com/t/nvfortran-error-illegal-instruction-core-dumped/370976
-          # - {compiler: nvidia-hpc, version: '26.5'}
+          - {compiler: nvidia-hpc, version: '26.11'}
           - {compiler: aocc, version: '5.1'}
         include:
           - os: ubuntu-22.04
@@ -62,8 +60,6 @@ jobs:
       run: make -j
 
     - name: Unit tests
-      # nvfortran sometimes fails with "Illegal instruction (core dumped)"
-      if: matrix.toolchain.compiler != 'nvidia-hpc'
       run: make unittest
 
     - name: Codecov upload
