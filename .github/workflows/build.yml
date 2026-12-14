@@ -18,14 +18,14 @@ jobs:
       # NOTE1: --check=all seems to interfere with code coverage so we disable it
       # It is, however, enabled in the debug build job.
       # NOTE2: -Og seems to be better for coverage than -O0
-      FFLAGS: ${{ matrix.toolchain.compiler == 'gcc' && '--coverage -fprofile-abs-path --check=no-all -Og' || '' }}
-      LDFLAGS: ${{ matrix.toolchain.compiler == 'gcc' && '--coverage' || '' }}
+      FFLAGS: ${{ matrix.toolchain.compiler == 'gfortran' && '--coverage -fprofile-abs-path --check=no-all -Og' || '' }}
+      LDFLAGS: ${{ matrix.toolchain.compiler == 'gfortran' && '--coverage' || '' }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04]
         toolchain:
-          - {compiler: gcc, version: latest}
+          - {compiler: gfortran, version: latest}
           - {compiler: intel, version: latest}
           # Nvidia compiler results are flaky, probably due to
           # https://forums.developer.nvidia.com/t/nvfortran-error-illegal-instruction-core-dumped/370976
@@ -35,9 +35,9 @@ jobs:
           - os: ubuntu-22.04
             toolchain: {compiler: intel-classic, version: '2021.10'}
           - os: macos-26
-            toolchain: {compiler: gcc, version: '15'}
+            toolchain: {compiler: gfortran, version: '15'}
           - os: ubuntu-22.04
-            toolchain: {compiler: gcc, version: '9'}
+            toolchain: {compiler: gfortran, version: '9'}
 
     steps:
     - uses: actions/checkout@v7
@@ -82,9 +82,9 @@ jobs:
     - name: Codecov upload
       uses: codecov/codecov-action@v7
       # For some reason gcov does not seem to work on MacOS
-      if: startsWith(matrix.os, 'ubuntu') && matrix.toolchain.compiler == 'gcc'
+      if: startsWith(matrix.os, 'ubuntu') && matrix.toolchain.compiler == 'gfortran'
       with:
-        name: GCC-${{ matrix.gcc_v}} (${{ matrix.os }})
+        name: gfortran-${{ matrix.gfortran_v}} (${{ matrix.os }})
         slug: ispg-group/openfms
         token: ${{ secrets.CODECOV_TOKEN }}
         fail_ci_if_error: true
@@ -92,7 +92,7 @@ jobs:
 
   # Run tests with leak, address and undefined behaviour sanitizers (ASan, UBSan et al)
   debug_build:
-    name: Debug build (GCC-${{ matrix.gcc_v}}, ${{ matrix.os }})
+    name: Debug build (gfortran-${{ matrix.gfortran_v}}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     env:
       FFLAGS: -fsanitize=address,undefined,leak --check=all
@@ -100,7 +100,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-         gcc_v: [15]
+         gfortran_v: [15]
          os: [ubuntu-24.04]
 
     steps:
@@ -109,8 +109,8 @@ jobs:
     - uses: fortran-lang/setup-fortran@v2.0.0-beta.17
       id: setup-fortran
       with:
-        compiler: gcc
-        version: ${{ matrix.gcc_v }}
+        compiler: gfortran
+        version: ${{ matrix.gfortran_v }}
 
     - name: Configure
       run: ./configure.sh
@@ -130,7 +130,7 @@ jobs:
       fail-fast: false
       matrix:
         toolchain:
-          - {compiler: gcc, version: latest}
+          - {compiler: gfortran, version: latest}
           - {compiler: intel, version: latest}
 
     steps:
@@ -213,7 +213,7 @@ jobs:
       matrix:
         os: [ubuntu-24.04, macos-26]
         toolchain:
-          - {compiler: gcc, version: 15}
+          - {compiler: gfortran, version: 15}
 
     steps:
     - uses: actions/checkout@v7
