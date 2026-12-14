@@ -87,7 +87,7 @@ contains
       real(kind=DefReal) :: selectionTime
       integer(kind=DefInt) :: iState
 
-      sepSSGrouping = .false.
+      !sepSSGrouping = .false.
 
       if (B1%NumTraj == 1) return
 
@@ -120,7 +120,7 @@ contains
 
          do iState = 1, B1%NumStates
             if (BundleSS(iState)%NumTraj == 1) cycle
-            call perform_stochastic_selection(BundleSS(iState), selectionTime, sepSSGrouping)
+            call perform_stochastic_selection(BundleSS(iState), selectionTime, sepSSGrouping=.false.)
          end do
 
          call copy_state_bundles_to_original_bundle(B1, BundleSS)
@@ -163,20 +163,13 @@ contains
          gliForceKill = 0
          Coupled = 0
 
-         ! *** GHOST TRAJ CHANGE ***
-         ! *** Use a sepSS version of FMS_BuildCoupled accounting for Ghost Trajs:
-         ! *** - no Selection if Ghost trajs are present
-         ! *** - Ghost trajs are trajs not part of a selection bundle (because coupled
-         ! ***   any other traj)
-         ! ***   with a non-zero overlap with any traj on the same state that is
-         ! ***   part of a separated Bundle
+         ! *** Use a sepSS version of FMS_BuildCoupled avoiding norm shift due to selection
+         !     on Bundle subgroups:
          ! *** This sepSS version (FMS_BuildCoupled with sepSSGrouping = true) is only to be used
          ! *** when determining trajs to go into separated bundles (step 1)
          ! *** NOT in perform StoSel step (step 3)
-         sepSSGrouping = .true.
-         call FMS_BuildCoupled(B1, Coupled, selectionTime, sepSSGrouping)
-         sepSSGrouping = .false.
-         ! *** GHOST TRAJ CHANGE END ***
+         ! *** More info: Ghost-adapted Selection PR #125
+         call FMS_BuildCoupled(B1, Coupled, selectionTime, sepSSGrouping=.true.)
 
          !write (fmiout, *) "Coupled, after FMS_BuildCoupled (Grouping step): "
          !do i = 1, B1%NumTraj
@@ -297,7 +290,7 @@ contains
                !write (fmiout, *) "Performing stochastic selection for block Bundle", iBlocks, &
                !                  "with", sepB(iBlocks)%NCBFs, "CBFs"
 
-               call perform_stochastic_selection(sepB(iBlocks), selectionTime, sepSSGrouping)
+               call perform_stochastic_selection(sepB(iBlocks), selectionTime, sepSSGrouping=.false.)
 
                ! Set the norm of each temporary bundle back to SaveNorms
                ! and renormalize adjusting traj amplitudes
@@ -397,7 +390,7 @@ contains
 
       else
 
-         call perform_stochastic_selection(B1, selectionTime, sepSSGrouping)
+         call perform_stochastic_selection(B1, selectionTime, sepSSGrouping=.false.)
 
       end if
 
@@ -743,8 +736,8 @@ contains
 ! Called by FMS_BuildCoupled if in step 1 (identifying groups of uncoupled trajs):
 !
 !    Same as FMS_BuildCoupled_OSS except for additional step
-!    checking if Ghost trajs are present and marking the current traj
-!    as coupled if it is haunted by (has non-zero overlap with) a Ghost
+!    making sure to avoid norm shifts in the renormalization step (step 4)
+!    of the spin-separated selection
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
       type(T_TrajectoryBundle), intent(in) :: B1
@@ -754,7 +747,7 @@ contains
 ! Overlap between TBF i and j
       complex(kind=DefComp) :: S_ij
       integer(kind=DefInt) :: ntraj, i, j
-      !real(kind=DefReal), parameter :: sepSS_OLapThresh = 0.00002
+      real(kind=DefReal), parameter :: sepSS_OlapThresh = 0.d0
       logical :: same_state
 
       ntraj = B1%NumTraj
@@ -771,13 +764,12 @@ contains
             if (abs(S_ij) > gldStochaThresh) then
                Coupled(i, j) = 1
                Coupled(j, i) = 1
-               !else if (abs(S_ij) > sepSS_OLapThresh .and. same_state .eqv. .true.) then
-               ! *** Part for detecting Ghost trajs:
-            else if (abs(S_ij) > d0 .and. same_state .eqv. .true.) then
+               ! *** Part for avoiding norm shift:
+            else if (abs(S_ij) > sepSS_OlapThresh .and. same_state .eqv. .true.) then
                Coupled(i, j) = 1
                Coupled(j, i) = 1
             end if
-            ! *** Part for detecting Ghost trajs end
+            ! *** Part for avoiding norm shift end
          end do
       end do
 
