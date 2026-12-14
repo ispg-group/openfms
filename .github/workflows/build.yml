@@ -44,7 +44,7 @@ jobs:
       with:
         fetch-depth: 2
 
-    - uses: fortran-lang/setup-fortran@v1
+    - uses: fortran-lang/setup-fortran@v2.0.0-beta.17
       id: setup-fortran
       with:
         compiler: ${{ matrix.toolchain.compiler }}
@@ -106,7 +106,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
 
-    - uses: fortran-lang/setup-fortran@v1
+    - uses: fortran-lang/setup-fortran@v2.0.0-beta.17
       id: setup-fortran
       with:
         compiler: gcc
@@ -136,7 +136,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
 
-    - uses: fortran-lang/setup-fortran@v1
+    - uses: fortran-lang/setup-fortran@v2.0.0-beta.17
       id: setup-fortran
       with:
         compiler: ${{ matrix.toolchain.compiler }}
@@ -220,7 +220,7 @@ jobs:
       with:
         submodules: true
 
-    - uses: fortran-lang/setup-fortran@v1
+    - uses: fortran-lang/setup-fortran@v2.0.0-beta.17
       id: setup-fortran
       with:
         compiler: ${{ matrix.toolchain.compiler }}
