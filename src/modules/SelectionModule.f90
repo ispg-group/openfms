@@ -44,15 +44,14 @@ contains
 
    end subroutine print_stochastic_selection_params
 
-!!    Main driver for stochastic selection algorithm
-!!
-!!    This subroutine is the public facing interface to the stochastic selection
-!!    algorithm, independent of which variant of stochastic selection is used.
-!!    It is called within the FMS_Dynamics() subroutine
-!!
-!!    @ingroup propagation
-!!
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+!>    Main driver for stochastic selection algorithm
+!>
+!>    This subroutine is the public facing interface to the stochastic selection
+!>    algorithm, independent of which variant of stochastic selection is used.
+!>    It is called within the FMS_Dynamics() subroutine
+!>
+!>    @ingroup propagation
+!>
    subroutine FMS_StochasticCollapse(B1)
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! FMS Bundle (molecular wavefunction) that will be modified
@@ -78,7 +77,6 @@ contains
 ! sepSS: Shall we perform multiplet separated stochastic selection
       integer(kind=DefInt), allocatable :: StoSelMode(:)
       logical, dimension(2) :: IsSelection
-      logical :: sepSSGrouping
       integer(kind=DefInt) :: iBlocks, j, NumBlockOuter
 ! --- Added 4 sep SS end ---
 ! AIMSWISS: Shall we perform stochastic selection
@@ -86,8 +84,6 @@ contains
 ! AIMSWISS: Current selection time
       real(kind=DefReal) :: selectionTime
       integer(kind=DefInt) :: iState
-
-      !sepSSGrouping = .false.
 
       if (B1%NumTraj == 1) return
 
@@ -396,13 +392,12 @@ contains
 
    end subroutine FMS_StochasticCollapse
 
-!!    Implements stochastic selection algorithm
-!!
-!!    Partition nuclear trajectory basis functions into uncoupled blocks
-!!    then stochastically collapse the wavefunction onto a single block.
-!!    This is done by renormalizing population in collapsed block to one
-!!    and then marking all other trajectories to be killed.
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+!>    Implements stochastic selection algorithm
+!>
+!>    Partition nuclear trajectory basis functions into uncoupled blocks
+!>    then stochastically collapse the wavefunction onto a single block.
+!>    This is done by renormalizing population in collapsed block to one
+!>    and then marking all other trajectories to be killed.
    subroutine perform_stochastic_selection(B1, selectionTime, sepSSGrouping)
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
       type(T_TrajectoryBundle), intent(inout) :: B1
@@ -475,23 +470,19 @@ contains
 
    end subroutine perform_stochastic_selection
 
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+!> Specific to AIMSWISS.
+!> Called by SpawnModule:FMS_Spawn subroutine
+!>
+!>     parent_s and child_s are the parent and child TBFs at the spawning time,
+!>     whose forces are used to calculate the selection time. Their state is not
+!>     changed in this subroutine!
+!>
+!>     child_i is the child TBF at the entry time, which will be added to the
+!>     Bundle object after this subroutine is finished. Its state is modified
+!>     in this subroutine, by setting its T1%SWISS%SelectionTime variable to
+!>     its current time + the decoherence time with respect to its parent.
+!>
    subroutine FMS_CalculateSelectionTime(parent_s, child_s, child_i)
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-!
-! Specific to AIMSWISS.
-! Called by SpawnModule:FMS_Spawn subroutine
-!
-!     parent_s and child_s are the parent and child TBFs at the spawning time,
-!     whose forces are used to calculate the selection time. Their state is not
-!     changed in this subroutine!
-!
-!     child_i is the child TBF at the entry time, which will be added to the
-!     Bundle object after this subroutine is finished. Its state is modified
-!     in this subroutine, by setting its T1%SWISS%SelectionTime variable to
-!     its current time + the decoherence time with respect to its parent.
-!
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
       type(T_Trajectory), intent(in) :: parent_s, child_s
       type(T_Trajectory), intent(inout) :: child_i
@@ -651,7 +642,6 @@ contains
 
       else if (sepSSGrouping .eqv. .true.) then
 
-         !write (fmiout, *) "We have a sepSS step. Calling sepSS version of BuildCoupled"
          call FMS_BuildCoupled_OSS_sepSS(B1, Coupled)
 
       else if (glzStoOlap) then
@@ -728,26 +718,27 @@ contains
 
    end subroutine FMS_BuildCoupled_OSS
 
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+   !> Specific to Multiplicity-specific StoSel.
+   !> Called by FMS_BuildCoupled if in step 1 (identifying groups of uncoupled trajs):
+   !>
+   !>    Same as FMS_BuildCoupled_OSS except for additional step
+   !>    making sure to avoid norm shifts in the renormalization step (step 4)
+   !>    of the spin-separated selection
+   !>
    subroutine FMS_BuildCoupled_OSS_sepSS(B1, Coupled)
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-!
-! Specific to Multiplicity-specific StoSel.
-! Called by FMS_BuildCoupled if in step 1 (identifying groups of uncoupled trajs):
-!
-!    Same as FMS_BuildCoupled_OSS except for additional step
-!    making sure to avoid norm shifts in the renormalization step (step 4)
-!    of the spin-separated selection
-!
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+      !> Bundle containing all trajectories
       type(T_TrajectoryBundle), intent(in) :: B1
+      !> Coupled matrix
       integer(kind=DefInt), dimension(B1%NumTraj, B1%NumTraj), &
          intent(inout) :: Coupled
 
-! Overlap between TBF i and j
+      !> Overlap between TBF i and j
       complex(kind=DefComp) :: S_ij
       integer(kind=DefInt) :: ntraj, i, j
+      !> Threshold for overlap between trajectories on the same state
       real(kind=DefReal), parameter :: sepSS_OlapThresh = 0.d0
+      ! TODO: investigate setting this parameter to a non-zero value,
+      !       while still preserving numerical accuracy
       logical :: same_state
 
       ntraj = B1%NumTraj
@@ -759,8 +750,7 @@ contains
             if (B1%Trajectory(i)%StateID == B1%Trajectory(j)%StateID) then
                same_state = .true.
             end if
-            S_ij = overlap(B1%Trajectory(i), &
-                           B1%Trajectory(j))
+            S_ij = overlap(B1%Trajectory(i), B1%Trajectory(j))
             if (abs(S_ij) > gldStochaThresh) then
                Coupled(i, j) = 1
                Coupled(j, i) = 1
@@ -769,11 +759,10 @@ contains
                Coupled(i, j) = 1
                Coupled(j, i) = 1
             end if
-            ! *** Part for avoiding norm shift end
          end do
       end do
 
-! Uncover all indirect connections between TBFs
+      ! Uncover all indirect connections between TBFs
       call FMS_ConvergeCoupled(ntraj, Coupled)
 
    end subroutine FMS_BuildCoupled_OSS_sepSS
