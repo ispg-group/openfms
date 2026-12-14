@@ -14,18 +14,18 @@ module QuanticsModule
    use rddvrmod, only: nspfdof, spfdof, dop, ndof, long, maxdim, nddstate
    use operdef, only: alloc_operdef, hopsdim, ldddb
    use rdopermod, only: operinfo, rdoper
-   use iorst, only: rstinfo
+!   use iorst, only: rstinfo
    use dirdyn, only: ndoftsh, & ! dercpdim, ndofddpes, ndofdd, &
                      dbnrec, nactdim, natmtsh, ldbsave, &
                      lupdhes, lnactdb, lddrddb, ddtrajnum, num_gp
-   use dirdyn, only: alloc_dirdyn, alloc_dddb, atnam
+   use dirdyn, only: alloc_dirdyn, atnam ! alloc_dddb
    use directdyn, only: getddpes
    use potevalmod, only: calcdiab, calcdiabder
    use psidef, only: qcentdim, gwpdim, zcent, vdimgp, dimgp, ndimgp, zgp, nsgp, totgp, &
                      sbaspar, rsbaspar
    use openmpmod, only: lompqc
 
-   use dd_db, only: dddb_gp, getdbnrec, preparedb
+!   use dd_db, only: dddb_gp, getdbnrec, preparedb
    use dbcootrans, only: ltshtrans, lddtrans ! , tshtransb
    !use op2lib, only: subvxxdo1
    !use xvlib, only: mvtxdd1, mvxxdd1
@@ -110,16 +110,17 @@ contains
 
 ! Initialise local DBs. Need to be in Cartesians.
       if (ldd .and. ldbsmall) then
+         call FMS_DieError('ldbsmall option not implemented!')
          if (lddtrans) then
             print*,'lddtrans option not implemented!'
-            ! call FMS_DieError('lddtrans option not implemented!')
+            call FMS_DieError('lddtrans option not implemented!')
             ! call ddq2x(qcoo1,xgp)
          else
             xgp = qcoo1
          end if
 
          num_gp = 1
-         call dddb_gp(dbnrec, xgp, num_gp)
+         ! call dddb_gp(dbnrec, xgp, num_gp)
       end if
 
 ! Perform calculation of QC.
@@ -254,9 +255,10 @@ contains
 ! Open DB and find out what it contains before allocating memory
 !-----------------------------------------------------------------------
       if (ldddb) then
-         call preparedb(1)
-         call getdbnrec(dbnrec)
-         call alloc_dddb(fmiOut)
+         call FMS_DieError('ldddb not implemented!')
+         ! call preparedb(1)
+         ! call getdbnrec(dbnrec)
+         ! call alloc_dddb(fmiOut)
       end if
 
 !-----------------------------------------------------------------------
@@ -273,6 +275,7 @@ contains
 ! being done
 !-----------------------------------------------------------------------
       if (ldd) then
+         call FMS_DieError('skipping call to rstinfo!')
          filename = rname(1:rlaenge)//'/restart'
          ilbl = index(filename, ' ') - 1
          open (irst, file=filename, form='unformatted', status='old')
@@ -280,7 +283,7 @@ contains
          chkgrd = 0
          chkpsi = 0
          chkprp = 1
-         call rstinfo(linwf, lerr, chkdvr, chkgrd, chkpsi, chkprp)
+         ! call rstinfo(linwf, lerr, chkdvr, chkgrd, chkpsi, chkprp)
          close (irst)
       end if
 
