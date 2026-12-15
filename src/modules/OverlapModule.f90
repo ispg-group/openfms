@@ -608,11 +608,6 @@ contains
 
       complex(kind=DefComp) :: S_ij ! overlap between trajectories
 
-      ! XFAIMS variables
-      integer(kind=DefInt) :: bmis
-      real(kind=DefReal) :: dipole(3), TDipxf(4), ft_xf(3)
-      complex(kind=DefComp) :: dip_nuc_xf(3)
-
       ! GAIMS variables
       integer(kind=DefInt) :: Msi, Msj, & ! multiplicities
                               CBFi, CBFj ! CBF label
@@ -708,19 +703,8 @@ contains
 
       select case (mode)
       case (modes%A)
+
          V = FMS_PotentialT(T_i)
-
-         if (glzxfaims) then
-            bmis = T_i%StateID
-            dipole(:) = FMS_Dipole(T_i, bmis)
-            dip_nuc_xf(:) = dipole_nucl_xf(T_i, T_i)
-            ft_xf(:) = field_xf(T_i)
-
-            V = V &
-                - (dipole(1) + dip_nuc_xf(1)) * ft_xf(1) &
-                - (dipole(2) + dip_nuc_xf(2)) * ft_xf(2) &
-                - (dipole(3) + dip_nuc_xf(3)) * ft_xf(3)
-         end if
 
       case (modes%B)
 
@@ -728,18 +712,6 @@ contains
             V = S_ij * FMS_PotentialT(T_c)
          else
             V = S_ij * 0.5d0 * (FMS_PotentialT(T_i) + FMS_PotentialT(T_j, is))
-         end if
-
-         if (glzxfaims) then
-            bmis = T_i%StateID
-            dipole(:) = FMS_Dipole(T_i, bmis)
-            dip_nuc_xf(:) = dipole_nucl_xf(T_i, T_j)
-            ft_xf(:) = field_xf(T_i)
-
-            V = V &
-                - (dipole(1) + dip_nuc_xf(1)) * ft_xf(1) * S_ij &
-                - (dipole(2) + dip_nuc_xf(2)) * ft_xf(2) * S_ij &
-                - (dipole(3) + dip_nuc_xf(3)) * ft_xf(3) * S_ij
          end if
 
       case (modes%C)
@@ -753,22 +725,6 @@ contains
             ! phase should be ok, need to be checked for FMS/TC with CASSCF.
             F_ij = 0.5d0 * (CVec1 + CVec2)
             V = -dot_product(F_ij, overlap_dx_M_trajectory(T_i, T_j, S_ij))
-         end if
-
-         if (glzxfaims) then
-            TDipxf(:) = FMS_TransDipoleIJxf(T_c)
-            ft_xf(:) = field_xf(T_i)
-
-            V = V &
-                - TDipxf(1) * ft_xf(1) * S_ij &
-                - TDipxf(2) * ft_xf(2) * S_ij &
-                - TDipxf(3) * ft_xf(3) * S_ij
-
-1987        format(a6, f7.3, a11, i2, i2, a11, i2, i2, a16, f7.3, f7.3, a12, f8.4, f8.4, f8.4)
-            write (fmiOut, 1987) 'Time', T_i%get_time(), ' Traj i,j:', T_i%TrajID, T_j%TrajID &
-               , ' State i,j:', T_i%StateID, T_j%StateID, ' Population i,j:', T_i%Pop, T_j%Pop, ' Field E(t):' &
-               , ft_xf(1), ft_xf(2), ft_xf(3)
-
          end if
 
       case (modes%D)
@@ -819,8 +775,72 @@ contains
          end if
       end if
 
+      ! Add external-field terms for XFAIMS
+      if (glzxfaims) then
+         if (mode == modes%A) then
+            V = V + overlap_xfaims_trajectory(T_i, T_i, S_ij, mode)
+         else
+            V = V + overlap_xfaims_trajectory(T_i, T_j, S_ij, mode)
+         end if
+      end if
+
       call cpu_time(time_tmp2)
       glTimers%pot = glTimers%pot + time_tmp2 - time_tmp1
+
+   contains
+
+      function overlap_xfaims_trajectory(T_i, T_j, S_ij, coupling_mode) result(V_xf)
+         type(T_Trajectory), intent(in) :: T_i, T_j
+         complex(kind=DefComp), intent(in) :: S_ij
+         complex(kind=DefComp) :: V_xf
+         integer, intent(in) :: coupling_mode
+         real(kind=DefReal) :: dipole(3), TDipxf(4), ft_xf(3)
+         complex(kind=DefComp) :: dip_nuc_xf(3)
+
+         select case (coupling_mode)
+
+         case (modes%A)
+
+            dipole(:) = FMS_Dipole(T_i, T_i%StateID)
+            dip_nuc_xf(:) = dipole_nucl_xf(T_i, T_i)
+            ft_xf(:) = field_xf(T_i)
+
+            V_xf = -(dipole(1) + dip_nuc_xf(1)) * ft_xf(1) &
+                   - (dipole(2) + dip_nuc_xf(2)) * ft_xf(2) &
+                   - (dipole(3) + dip_nuc_xf(3)) * ft_xf(3)
+
+         case (modes%B)
+
+            dipole(:) = FMS_Dipole(T_i, T_i%StateID)
+            dip_nuc_xf(:) = dipole_nucl_xf(T_i, T_j)
+            ft_xf(:) = field_xf(T_i)
+
+            V_xf = -(dipole(1) + dip_nuc_xf(1)) * ft_xf(1) * S_ij &
+                   - (dipole(2) + dip_nuc_xf(2)) * ft_xf(2) * S_ij &
+                   - (dipole(3) + dip_nuc_xf(3)) * ft_xf(3) * S_ij
+
+         case (modes%C)
+
+            TDipxf(:) = FMS_TransDipoleIJxf(T_c)
+            ft_xf(:) = field_xf(T_i)
+
+            V_xf = -TDipxf(1) * ft_xf(1) * S_ij &
+                   - TDipxf(2) * ft_xf(2) * S_ij &
+                   - TDipxf(3) * ft_xf(3) * S_ij
+
+1987        format(a6, f7.3, a11, i2, i2, a11, i2, i2, a16, f7.3, f7.3, a12, f8.4, f8.4, f8.4)
+            write (fmiOut, 1987) 'Time', T_i%get_time(), ' Traj i,j:', T_i%TrajID, T_j%TrajID &
+               , ' State i,j:', T_i%StateID, T_j%StateID, ' Population i,j:', T_i%Pop, T_j%Pop, ' Field E(t):' &
+               , ft_xf(1), ft_xf(2), ft_xf(3)
+
+         case default
+
+            V_xf = (0.0d0, 0.0d0)
+
+         end select
+
+      end function overlap_xfaims_trajectory
+
    end function overlap_V_trajectory
 
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
