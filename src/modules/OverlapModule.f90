@@ -710,10 +710,6 @@ contains
       case (modes%A)
          V = FMS_PotentialT(T_i)
 
-         if (glzSPA1_SOC_model) then
-            V = V + SPA1_SOC_model(T_i, T_i, S_ij)
-         end if
-
          if (glzxfaims) then
             bmis = T_i%StateID
             dipole(:) = FMS_Dipole(T_i, bmis)
@@ -776,19 +772,13 @@ contains
          end if
 
       case (modes%D)
+
          SOC_ij = FMS_SOCoupling(T_c, is, js, Msi, Msj)
          V = S_ij * SOC_ij
 
-         if (glzSPA1_SOC_model) then
-            V = V + SPA1_SOC_model(T_i, T_j, S_ij)
-         end if
-
       case (modes%F)
-         V = (0.d0, 0.d0)
 
-         if (glzSPA1_SOC_model) then
-            V = V + SPA1_SOC_model(T_i, T_j, S_ij)
-         end if
+         V = (0.d0, 0.d0)
 
       case (modes%G)
          if (Msi /= Msj) then
@@ -820,6 +810,14 @@ contains
          call FMS_DieError('Invalid mode in overlap_V_trajectory')
 
       end select
+
+      if (glzSPA1_SOC_model) then
+         if (mode == modes%A) then
+            V = V + SPA1_SOC_model(T_i, T_i, S_ij, mode)
+         else
+            V = V + SPA1_SOC_model(T_i, T_j, S_ij, mode)
+         end if
+      end if
 
       call cpu_time(time_tmp2)
       glTimers%pot = glTimers%pot + time_tmp2 - time_tmp1
@@ -971,36 +969,39 @@ contains
 
    end function nuc_dip_particlexf
 
-! Calculates the Saddle Point Approximation 1st order term for 1D toy model (Granucci, J. Chem. Phys., 2012, 137, 22A501)
-! Analytical Computation only valid for specific model only
-! SPA 1st order term:
-!    Interstate:
-!        dSO_{I,J}^{Msi,Msj}(X_c)/dx * < X_i^I | x-x_c | X_j^I >
-!
-!        (r_sigma-1 < x_c < r_sigma +1) :
-!                  dSO_{I,J}^{Msi,Msj}(X_c) / dx = 12 * ( (x_c-r_sigma)^2) / dr_sigma^3 ) - 3/dr_sigma
-!         otherwise:
-!                  dSO_{I,J}^{Msi,Msj}(X_c) / dx = 0
-!
-!    Intrastate:
-!        dV(X_c)/dx * < X_i^I | x-x_c | X_j^I >
-!
-!        Singlet state:
-!                  dV(X_c)/dx =  -a_1 * alpha_1 * e^(-alpha_1 * x_c)
-!        Triplet state:
-!                  dV(X_c)/dx =  -a_2 * alpha_2 * e^(-alpha_2 * x_c)
-!
-!
-!  < X_i^I | x-x_c | X_j^I > = -i * (p_1-p_2)/4 * alpha_I * < X_i^I | X_j^I > (Vanicek, J. Chem. Phys.,2013 139, 034112)
-
-   function SPA1_SOC_model(T1, T2, S_ij) result(PotEn)
+   !> Calculates the Saddle Point Approximation 1st order term for 1D toy model of
+   !> Granucci, J. Chem. Phys., 2012, 137, 22A501
+   !> The derived analytical expressions are only valid for this specific model.
+   !>
+   !> SPA 1st order term:
+   !>    Interstate:
+   !>        dSO_{I,J}^{Msi,Msj}(X_c)/dx * < X_i^I | x-x_c | X_j^I >
+   !>
+   !>        (r_sigma-1 < x_c < r_sigma +1) :
+   !>                  dSO_{I,J}^{Msi,Msj}(X_c) / dx = 12 * ( (x_c-r_sigma)^2) / dr_sigma^3 ) - 3/dr_sigma
+   !>         otherwise:
+   !>                  dSO_{I,J}^{Msi,Msj}(X_c) / dx = 0
+   !>
+   !>    Intrastate:
+   !>        dV(X_c)/dx * < X_i^I | x-x_c | X_j^I >
+   !>
+   !>        Singlet state:
+   !>                  dV(X_c)/dx =  -a_1 * alpha_1 * e^(-alpha_1 * x_c)
+   !>        Triplet state:
+   !>                  dV(X_c)/dx =  -a_2 * alpha_2 * e^(-alpha_2 * x_c)
+   !>
+   !>
+   !>  < X_i^I | x-x_c | X_j^I > = -i * (p_1-p_2)/4 * alpha_I * < X_i^I | X_j^I >
+   !> (Vanicek, J. Chem. Phys.,2013 139, 034112)
+   function SPA1_SOC_model(T1, T2, S_ij, coupling_mode) result(V)
       type(T_Trajectory), intent(in) :: T1, T2
       complex(kind=DefComp), intent(in) :: S_ij
+      integer, intent(in) :: coupling_mode
       real(kind=DefReal) :: x_cent, x_1, x_2, p_1, p_2, sigma_G, alpha_1, alpha_2
-      complex(kind=DefComp) :: PotEn, dE, dSOC, roe
+      complex(kind=DefComp) :: V, dE, dSOC, roe
       real(kind=DefReal) :: r_sigma
 
-      if (glIMethod /= 4) then
+      if (gliMethod /= 4) then
          call FMS_DieError('SPA1 only available for GAIMS 1D Toy Model')
       end if
 
@@ -1016,19 +1017,26 @@ contains
       ! roe from appendix A of Vanicek, J. Chem. Phys.,2013 139, 034112
       roe = -c1i * (p_1 - p_2) / (4 * (alpha_1))
 
-      if ((T1%StateID == T2%StateID) .and. (T1%Ms == T2%Ms)) then !for intrastate case A
-         !Derivative of potential energy
-         if (T1%StateID == 2) then !T
-            dE = -0.25d0 * 0.5d0 * exp(-0.25d0 * x_cent) !Derivative of V from Granucci, J. Chem. Phys., 2012, 137, 22A501
-         else !S
+      V = (0.0d0, 0.0d0)
+
+      select case (coupling_mode)
+      case (1) ! Mode A
+         !if ((T1%StateID == T2%StateID) .and. (T1%Ms == T2%Ms)) then !for intrastate case A
+         ! Derivative of potential energy
+         if (T1%StateID == 2) then ! Triplet state
+            dE = -0.25d0 * 0.5d0 * exp(-0.25d0 * x_cent) ! Derivative of V from Granucci, J. Chem. Phys., 2012, 137, 22A501
+         else ! Singlet state
             dE = -0.35d0 * 0.03452d0 * exp(-0.35d0 * x_cent)
          end if
-         PotEn = dE * S_ij * roe
-      else if ((T1%StateID == T2%StateID) .and. (T1%Ms /= T2%Ms)) then !for interstate case F
+         V = dE * S_ij * roe
+         !else if ((T1%StateID == T2%StateID) .and. (T1%Ms /= T2%Ms)) then !for interstate case F
+      case (6) ! Mode F, interstate coupling
          dSOC = (0.0, 0.0)
-         PotEn = dSOC * S_ij * roe
-      else !for interstate case D
-         !Derivative of SO_{I,J}^{Msi,Msj}(X_c) in Eq(11) from Granucci, J. Chem. Phys., 2012, 137, 22A501
+         V = dSOC * S_ij * roe
+
+      case (4) ! Mode D
+         !else !for interstate case D
+         ! Derivative of SO_{I,J}^{Msi,Msj}(X_c) in Eq(11) from Granucci, J. Chem. Phys., 2012, 137, 22A501
          if (((r_sigma - 1.d0) < x_cent) .and. (x_cent < (r_sigma + 1.d0))) then
             sigma_G = 12.d0 * (((x_cent - r_sigma)**2) / (2.d0**3)) - 3.d0 / 2.d0
          else
@@ -1052,8 +1060,12 @@ contains
                dSOC = conjg((0.0005, 0.0005) * sigma_G) ! z*  : T1,S
             end if
          end if
-         PotEn = dSOC * S_ij * roe
-      end if
+         V = dSOC * S_ij * roe
+
+      case default
+         V = (0.0d0, 0.0d0)
+
+      end select
 
    end function SPA1_SOC_model
 
