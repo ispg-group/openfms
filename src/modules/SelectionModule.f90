@@ -159,12 +159,12 @@ contains
          gliForceKill = 0
          Coupled = 0
 
-         ! *** Use a sepSS version of FMS_BuildCoupled avoiding norm shift due to selection
+         ! Use a sepSS version of FMS_BuildCoupled avoiding norm shift due to selection
          !     on Bundle subgroups:
-         ! *** This sepSS version (FMS_BuildCoupled with sepSSGrouping = true) is only to be used
-         ! *** when determining trajs to go into separated bundles (step 1)
-         ! *** NOT in perform StoSel step (step 3)
-         ! *** More info: Ghost-adapted Selection PR #125
+         ! This sepSS version (FMS_BuildCoupled with sepSSGrouping = true) is only to be used
+         ! when determining trajs to go into separated bundles (step 1)
+         ! NOT in perform StoSel step (step 3)
+         ! For more details see discussion at: https://github.com/ispg-group/openfms/pull/125
          call FMS_BuildCoupled(B1, Coupled, selectionTime, sepSSGrouping=.true.)
 
          !write (fmiout, *) "Coupled, after FMS_BuildCoupled (Grouping step): "
