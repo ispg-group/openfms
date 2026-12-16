@@ -49,9 +49,6 @@ contains
 !>    This subroutine is the public facing interface to the stochastic selection
 !>    algorithm, independent of which variant of stochastic selection is used.
 !>    It is called within the FMS_Dynamics() subroutine
-!>
-!>    @ingroup propagation
-!>
    subroutine FMS_StochasticCollapse(B1)
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! FMS Bundle (molecular wavefunction) that will be modified
