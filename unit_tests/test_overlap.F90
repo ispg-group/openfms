@@ -945,10 +945,16 @@ contains
       call Tj%destroy()
    end subroutine test_overlap_V_centroid_missing
 
+   !> Returns a unit connected to /dev/null. The file is opened only once,
+   !> as some compilers (e.g. AOCC) refuse to connect a file to more than one unit.
    function open_dev_null() result(output_unit)
       integer :: output_unit
+      integer, save :: dev_null_unit = -1
 
-      open (newunit=output_unit, file='/dev/null', action='write')
+      if (dev_null_unit == -1) then
+         open (newunit=dev_null_unit, file='/dev/null', action='write')
+      end if
+      output_unit = dev_null_unit
    end function open_dev_null
 
 end module test_overlap
