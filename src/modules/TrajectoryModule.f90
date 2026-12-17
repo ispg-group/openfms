@@ -219,6 +219,7 @@ module TrajectoryModule
       procedure, public :: copy_from
       procedure, public :: get_time, set_time
       procedure, public :: print_id
+      procedure, public :: is_centroid_for
       procedure, public :: get_pop, rescale_phases
       procedure, public :: is_dead
       procedure, public :: center_of_mass
@@ -575,6 +576,14 @@ contains
       T1%BFlags%zAmpDotCurrent = .false.
 
    end subroutine assign_trajectory
+
+   logical function is_centroid_for(Tc, T1, T2) result(cent_match)
+      class(T_Trajectory), intent(in) :: Tc
+      type(T_Trajectory), intent(in) :: T1, T2
+
+      cent_match = (T1%CBF == Tc%CentID(1) .and. T2%CBF == Tc%CentID(2)) .or. &
+                   (T2%CBF == Tc%CentID(1) .and. T1%CBF == Tc%CentID(2))
+   end function is_centroid_for
 
 !>
 !!    Copy Trajectory T2 to T1

@@ -130,10 +130,7 @@ contains
 !     updating anything
       if (FMS_StepRejected()) return
 
-!bfec
-      if (.not. glzCentroids) then
-         if (T1%zCent) return
-      end if
+      if ((.not. glzCentroids) .and. T1%zCent) return
 
       call cpu_time(time_tmp1)
 !     For QM/MM, partial charge interactions must be turned off
