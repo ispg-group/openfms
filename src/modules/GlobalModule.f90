@@ -462,7 +462,7 @@ contains
       if (gliModel == glModelType%TC .and. associated(tc_finalize)) then
          call tc_finalize()
       end if
-      error stop 1
+      stop 1, quiet = .true.
    end subroutine default_error_handler
 
    subroutine set_terachem_finalizer(method)
