@@ -448,7 +448,7 @@ contains
 !!    Print error message to FMS.out and stdout and halt execution
 !!    (This is FMS_DieError in disguise)
 !<
-   subroutine default_error_handler(message)
+   subroutine default_error_handler(message, stacktrace)
       use, intrinsic :: iso_fortran_env, only: error_unit
       character(len=*), intent(in) :: message
 
@@ -462,7 +462,7 @@ contains
       if (gliModel == glModelType%TC .and. associated(tc_finalize)) then
          call tc_finalize()
       end if
-      stop 1, quiet = .true.
+      stop 1
    end subroutine default_error_handler
 
    subroutine set_terachem_finalizer(method)
