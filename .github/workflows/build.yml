@@ -130,7 +130,7 @@ jobs:
       fail-fast: false
       matrix:
         toolchain:
-          - {compiler: gfortran, version: "16"}
+          - {compiler: gfortran, version: latest}
           - {compiler: intel, version: latest}
 
     steps:
