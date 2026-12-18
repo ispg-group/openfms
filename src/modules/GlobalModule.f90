@@ -448,7 +448,7 @@ contains
 !!    Print error message to FMS.out and stdout and halt execution
 !!    (This is FMS_DieError in disguise)
 !<
-   subroutine default_error_handler(message, stacktrace)
+   subroutine default_error_handler(message)
       use, intrinsic :: iso_fortran_env, only: error_unit
       character(len=*), intent(in) :: message
 
