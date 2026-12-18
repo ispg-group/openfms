@@ -26,14 +26,14 @@ jobs:
         os: [ubuntu-24.04]
         toolchain:
           - {compiler: gfortran, version: latest}
-          - {compiler: intel, version: latest}
+          - {compiler: ifx, version: latest}
           # Nvidia compiler results are flaky, probably due to
           # https://forums.developer.nvidia.com/t/nvfortran-error-illegal-instruction-core-dumped/370976
           # - {compiler: nvidia-hpc, version: '26.5'}
-          - {compiler: aocc, version: '5.1.0'}
+          - {compiler: aocc, version: '5.1'}
         include:
           - os: ubuntu-22.04
-            toolchain: {compiler: intel-classic, version: '2021.10'}
+            toolchain: {compiler: ifort, version: '2021.10'}
           - os: macos-26
             toolchain: {compiler: gfortran, version: '15'}
           - os: ubuntu-22.04
@@ -131,7 +131,7 @@ jobs:
       matrix:
         toolchain:
           - {compiler: gfortran, version: latest}
-          - {compiler: intel, version: latest}
+          - {compiler: ifx, version: latest}
 
     steps:
     - uses: actions/checkout@v7
