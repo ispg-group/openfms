@@ -28,6 +28,7 @@ jobs:
           - {compiler: gfortran, version: latest}
           - {compiler: ifx, version: latest}
           - {compiler: nvfortran, version: '26.11'}
+          - {compiler: flang, version: latest}
           - {compiler: aocc, version: '5.1'}
         include:
           - os: ubuntu-22.04
