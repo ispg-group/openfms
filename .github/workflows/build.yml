@@ -47,6 +47,8 @@ jobs:
       with:
         compiler: ${{ matrix.toolchain.compiler }}
         version: ${{ matrix.toolchain.version }}
+        cache: true
+        cleanup-disk: true
 
       # Python is needed for tests
     - uses: actions/setup-python@v7
