@@ -597,10 +597,7 @@ contains
       ! enumerated type
       integer :: mode
 
-      integer(kind=DefInt) :: it, jt, & ! label of trajectories
-                              is, js ! state labels
-
-      logical :: cent_match
+      integer(kind=DefInt) :: is, js ! state labels
 
       real(kind=DefReal) :: CVec1(T_i%NumDimensions), CVec2(T_i%NumDimensions)
 
@@ -625,7 +622,6 @@ contains
          mode = modes%A ! case(A) is equal to case(E), so only one of them is called
       else
 
-         it = T_i%TrajID; jt = T_j%TrajID
          Msi = T_i%Ms; Msj = T_j%Ms
          CBFi = T_i%CBF; CBFj = T_j%CBF
          is = T_i%StateID; js = T_j%StateID
@@ -676,9 +672,7 @@ contains
                return
             end if
 
-            cent_match = (CBFi == T_c%CentID(1) .and. CBFj == T_c%CentID(2)) &
-                         .or. (CBFj == T_c%CentID(1) .and. CBFi == T_c%CentID(2))
-            if (.not. cent_match) then
+            if (.not. T_c%is_centroid_for(T_i, T_j)) then
                call FMS_DieError('overlap_V_trajectory :: centroids dont match')
                V = (0.d0, 0.d0)
                return
