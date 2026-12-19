@@ -155,13 +155,8 @@ contains
       real(kind=DefReal), dimension(T1%NumDimensions) :: v_re, v_imag
 
 !     Check that this is the correct centroid
-      if (.not. ((Centroid%CentID(1) == T1%CBF .and. Centroid%CentID(2) == T2%CBF) .or. &
-                 (Centroid%CentID(2) == T1%CBF .and. Centroid%CentID(1) == T2%CBF))) then
-         write (fmiOut, *) 'CBF 1: ', T1%CBF
-         write (fmiOut, *) 'CBF 2: ', T2%CBF
-         write (fmiOut, *) 'Centroid: ', Centroid%TrajID
-         write (fmiOut, *) Centroid%CentID
-         call FMS_DieError('ERROR in UpdateCentroid: incorrect centroid passed.')
+      if (.not. Centroid%is_centroid_for(T1, T2)) then
+         call FMS_DieError('UpdateCentroid: incorrect centroid passed.')
       end if
 
 !     If there's no electronic structure for the centroid, just set
