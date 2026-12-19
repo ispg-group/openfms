@@ -27,6 +27,10 @@ contains
                   new_unittest('overlap_V_case_B_small_overlap_centroids', test_overlap_V_case_B_small_overlap_cent), &
                   new_unittest('overlap_V_case_C_no_centroids', test_overlap_V_case_C_no_centroids), &
                   new_unittest('overlap_V_case_C_centroids', test_overlap_V_case_C_centroids), &
+                  new_unittest('overlap_V_xfaims_case_A', test_overlap_V_xfaims_case_A), &
+                  new_unittest('overlap_V_xfaims_case_B', test_overlap_V_xfaims_case_B), &
+                  new_unittest('overlap_V_xfaims_case_C', test_overlap_V_xfaims_case_C), &
+                  new_unittest('overlap_V_xfaims_case_D', test_overlap_V_xfaims_case_D), &
                   new_unittest('overlap_V_case_D', test_overlap_V_case_D), &
                   new_unittest('overlap_V_case_F', test_overlap_V_case_F), &
                   new_unittest('overlap_V_case_G_different_ms', test_overlap_V_case_G_different_ms), &
@@ -420,6 +424,205 @@ contains
       T%Ms = ms
    end subroutine create_triplet
 
+   !> Sets the parameters of the XFAIMS laser pulse and returns the electric field at time t,
+   !> using an independent implementation of the pulse shape.
+   function set_xfaims_params_get_field(t) result(field)
+      real(kind=DefReal), intent(in) :: t
+      real(kind=DefReal) :: field(3), pulse
+
+      f0_xf = 0.02d0
+      polx_xf = 1.d0
+      poly_xf = 0.5d0
+      polz_xf = -0.3d0
+      freq_xf = 0.057d0
+      t0_xf = 2.d0
+      sigma_xf = 1.5d0
+      CEP_xf = 0.3d0
+
+      pulse = exp(-(t - t0_xf)**2 / (2 * sigma_xf**2)) &
+              * (cos(freq_xf * t + CEP_xf) - sin(freq_xf * t + CEP_xf) * (t - t0_xf) / (sigma_xf**2 * freq_xf))
+      field = f0_xf*[polx_xf, poly_xf, polz_xf] * pulse
+   end function set_xfaims_params_get_field
+
+   !> Prepares a trajectory for XFAIMS tests: sets geometry, nuclear charges,
+   !> time, population and (up-to-date) dipole of the current state.
+   !> Must be called after the PotEn of the trajectory has been set.
+   subroutine prepare_xfaims_trajectory(T, time, charges, dipole)
+      type(t_trajectory), intent(inout) :: T
+      real(kind=DefReal), intent(in) :: time, charges(2), dipole(3)
+
+      call T%set_pos([0.3d0, 0.2d0, -0.1d0, 1.d0, 0.5d0, 0.4d0])
+      call T%set_mom([0.1d0, -0.2d0, 0.3d0, 0.d0, 0.1d0, -0.1d0])
+      call T%set_time(time)
+      T%Pop = 0.5d0
+      T%Particle(1)%AtomicNum = charges(1)
+      T%Particle(2)%AtomicNum = charges(2)
+      T%ElecStruc%Dipole(T%StateID, 1:3) = dipole
+      T%ESFlags%ZDipolesCurrent = .true.
+      ! Changing the geometry invalidates the electronic structure, restore the preset potential
+      T%ESFlags%ZPotEnCurrent = .true.
+   end subroutine prepare_xfaims_trajectory
+
+   !> Nuclear dipole of a trajectory with itself: sum_n Z_n * x_n
+   !> (the overlap and the momentum term of the Gaussian reduce to 1 and 0, respectively)
+   function nuclear_dipole(T) result(dip)
+      type(t_trajectory), intent(in) :: T
+      real(kind=DefReal) :: dip(3)
+      integer :: n
+
+      dip = 0.d0
+      do n = 1, 2
+         dip = dip + T%Particle(n)%AtomicNum*[T%Particle(n)%get_pos(1), T%Particle(n)%get_pos(2), T%Particle(n)%get_pos(3)]
+      end do
+   end function nuclear_dipole
+
+   !> XFAIMS, case A: V = V(X_i) - (mu + mu_nuc) . E(t)
+   subroutine test_overlap_V_xfaims_case_A(error)
+      use ElecStrucModule, only: eszDipoleMoment
+      type(error_type), allocatable, intent(out) :: error
+      type(t_trajectory) :: T
+      complex(kind=DefReal) :: V, expected
+      real(kind=DefReal) :: field(3), dipole(3)
+
+      glzSPA1_SOC_model = .false.
+      glzxfaims = .true.
+      glzCentroids = .false.
+      eszDipoleMoment = .true.
+
+      call create_singlet(T, 1, 2, 0.d0, [0.10d0, 0.50d0])
+      dipole = [0.4d0, -0.3d0, 0.2d0]
+      call prepare_xfaims_trajectory(T, 1.3d0, [6.d0, 1.d0], dipole)
+      field = set_xfaims_params_get_field(1.3d0)
+
+      V = overlap_V(T)
+      expected = 0.50d0 - sum((dipole + nuclear_dipole(T)) * field)
+      call check(error, V, expected, thr=atol, more='V should include the interaction with the field')
+      if (allocated(error)) return
+
+      ! Without any charge or dipole only the potential remains
+      call prepare_xfaims_trajectory(T, 1.3d0, [0.d0, 0.d0], [0.d0, 0.d0, 0.d0])
+      V = overlap_V(T)
+      call check(error, V, (0.5d0, 0.d0), thr=atol, more='V should reduce to the potential without dipoles')
+      if (allocated(error)) return
+
+      glzxfaims = .false.
+      call T%destroy()
+   end subroutine test_overlap_V_xfaims_case_A
+
+   !> XFAIMS, case B: V = S_ij * (V_avg - (mu_i + mu_nuc,ij) . E(t))
+   !> The two trajectories share their geometry, so that the nuclear dipole is known analytically.
+   subroutine test_overlap_V_xfaims_case_B(error)
+      use ElecStrucModule, only: eszDipoleMoment
+      type(error_type), allocatable, intent(out) :: error
+      type(t_trajectory) :: Ti, Tj, Tc
+      complex(kind=DefReal) :: V, S, expected
+      real(kind=DefReal) :: field(3), dipole(3)
+
+      glzSPA1_SOC_model = .false.
+      glzxfaims = .true.
+      glzCentroids = .true.
+      gldOLapThresh = 1.d-8
+      eszDipoleMoment = .true.
+
+      dipole = [0.4d0, -0.3d0, 0.2d0]
+      call create_singlet(Ti, 1, 1, 0.d0, [0.10d0, 0.50d0])
+      call create_singlet(Tj, 2, 1, 0.d0, [0.20d0, 0.70d0])
+      call create_singlet(Tc, 3, 1, 0.d0, [0.33d0, 0.90d0])
+      Tc%CentID = [1, 2]
+      call prepare_xfaims_trajectory(Ti, 1.3d0, [6.d0, 1.d0], dipole)
+      call prepare_xfaims_trajectory(Tj, 1.3d0, [6.d0, 1.d0], [0.d0, 0.d0, 0.d0])
+      field = set_xfaims_params_get_field(1.3d0)
+
+      S = overlap(Ti, Tj)
+      V = overlap_V(Ti, Tj, Tc)
+      expected = S * 0.33d0 - S * sum((dipole + nuclear_dipole(Ti)) * field)
+      call check(error, V, expected, thr=atol, more='V should include the interaction with the field')
+      if (allocated(error)) return
+
+      glzxfaims = .false.
+      call Ti%destroy()
+      call Tj%destroy()
+      call Tc%destroy()
+   end subroutine test_overlap_V_xfaims_case_B
+
+   !> XFAIMS, case C: V = -F_c . <P/M> - S_ij * TDip(X_c) . E(t)
+   subroutine test_overlap_V_xfaims_case_C(error)
+      type(error_type), allocatable, intent(out) :: error
+      type(t_trajectory) :: Ti, Tj, Tc
+      complex(kind=DefReal) :: V, S, expected, dx_M(6)
+      real(kind=DefReal) :: field(3), F_c(6), tdip(4)
+
+      glzSPA1_SOC_model = .false.
+      glzxfaims = .true.
+      glzCentroids = .true.
+      gldOLapThresh = 1.d-8
+      NSing = 2
+      ! Case C writes a diagnostic line to fmiOut
+      fmiOut = open_dev_null()
+
+      F_c = [0.7d0, 0.2d0, -0.3d0, 0.1d0, 0.d0, 0.6d0]
+      tdip = [0.15d0, -0.25d0, 0.35d0, 0.d0]
+
+      call create_singlet(Ti, 1, 1, 0.d0, [0.10d0, 0.50d0])
+      call create_singlet(Tj, 2, 2, 0.05d0, [0.20d0, 0.70d0])
+      call create_singlet(Tc, 3, 1, 0.025d0, [0.33d0, 0.90d0])
+      Tc%CentID = [1, 2]
+      call set_coupling_12(Tc, F_c)
+      Tc%ElecStruc%TransDipolexf = tdip
+      Tc%ESFlags%ZTransDipsCurrentxf = .true.
+      Ti%Pop = 0.5d0
+      Tj%Pop = 0.5d0
+      call Ti%set_time(1.3d0)
+      field = set_xfaims_params_get_field(1.3d0)
+
+      S = overlap(Ti, Tj)
+      dx_M = overlap_dx_M_trajectory(Ti, Tj, S)
+      V = overlap_V(Ti, Tj, Tc)
+      expected = -sum(F_c * dx_M) - S * sum(tdip(1:3) * field)
+      call check(error, V, expected, thr=atol, more='V should include the transition dipole interaction')
+      if (allocated(error)) return
+
+      glzxfaims = .false.
+      call Ti%destroy()
+      call Tj%destroy()
+      call Tc%destroy()
+   end subroutine test_overlap_V_xfaims_case_C
+
+   !> XFAIMS, case D: there is no field term, V is the same as without XFAIMS (S_ij * SOC_ij(X_c))
+   subroutine test_overlap_V_xfaims_case_D(error)
+      type(error_type), allocatable, intent(out) :: error
+      type(t_trajectory) :: Ti, Tj, Tc
+      complex(kind=DefReal) :: V, S, expected
+      complex(kind=DefReal), parameter :: soc = (0.004d0, 0.001d0)
+      real(kind=DefReal) :: field(3)
+
+      glzSPA1_SOC_model = .false.
+      glzxfaims = .true.
+      glzCentroids = .true.
+      gldOLapThresh = 1.d-8
+      fmiOut = open_dev_null()
+      field = set_xfaims_params_get_field(1.3d0)
+
+      call create_singlet(Ti, 1, 1, 0.d0, [0.1d0, 0.5d0, 0.8d0])
+      Ti%Ms = 1
+      call create_triplet(Tj, 2, 2, 2, 2, 0.05d0, [0.2d0, 0.7d0, 0.9d0])
+      call create_triplet(Tc, 3, 3, 1, 1, 0.025d0, [0.3d0, 0.6d0, 0.95d0])
+      Tc%CentID = [1, 2]
+      Tc%ElecStruc%SOMat(1, 2, 1, 2) = soc
+      Tc%ESFlags%ZSOMCurrent(1, 2, 1, 2) = .true.
+
+      S = overlap(Ti, Tj)
+      V = overlap_V(Ti, Tj, Tc)
+      expected = S * soc
+      call check(error, V, expected, thr=atol, more='XFAIMS should not modify V in case D')
+      if (allocated(error)) return
+
+      glzxfaims = .false.
+      call Ti%destroy()
+      call Tj%destroy()
+      call Tc%destroy()
+   end subroutine test_overlap_V_xfaims_case_D
+
    !> Case D: singlet-triplet coupling, V = S_ij * SOC_ij(X_c)
    subroutine test_overlap_V_case_D(error)
       type(error_type), allocatable, intent(out) :: error
@@ -742,10 +945,16 @@ contains
       call Tj%destroy()
    end subroutine test_overlap_V_centroid_missing
 
+   !> Returns a unit connected to /dev/null. The file is opened only once,
+   !> as some compilers (e.g. AOCC) refuse to connect a file to more than one unit.
    function open_dev_null() result(output_unit)
       integer :: output_unit
+      integer, save :: dev_null_unit = -1
 
-      open (newunit=output_unit, file='/dev/null', action='write')
+      if (dev_null_unit == -1) then
+         open (newunit=dev_null_unit, file='/dev/null', action='write')
+      end if
+      output_unit = dev_null_unit
    end function open_dev_null
 
 end module test_overlap
