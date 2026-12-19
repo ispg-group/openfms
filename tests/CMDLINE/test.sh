@@ -22,4 +22,4 @@ $FMSEXE --version >> fms.out 2>> err.out
 
 # Filter out "STOP X" or "X" from stderr, where X is the return code
 # This hack is tested for gfortran and intel compilers
-grep -E -v '^(STOP)?[[:space:]]*[01]$' err.out >> errors.dat
+grep -E -v '^(Fortran )?(STOP)?[[:space:]]*[01]$' err.out >> errors.dat
