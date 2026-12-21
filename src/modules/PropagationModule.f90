@@ -100,14 +100,11 @@ contains
 
       real(kind=DefReal), dimension(Bundle%NumTraj) :: g1_0, g2_0
 
-! GAIMS added
-!     Temporary structures to hold the information which needs to be
-!     preserved when copying the Ms=0 trajectory to the other ones of
-!     the same CBF
+      ! GAIMS: Temporary structures to hold the information which needs to be
+      ! preserved when copying the Ms=0 trajectory to the other ones of the same CBF
       integer(kind=DefInt) :: id, ms, iCBF, jCBF
       real(DefReal), dimension(3, Bundle%NumStates) :: cohist
       complex(DefComp) :: amp
-! GAIMS end added
 
       ntraj0 = Bundle%NumTraj
 
@@ -116,17 +113,16 @@ contains
                              Prop_H(FMS_bHeff(Bundle), FMS_Get_Amplitude(Bundle), TimeStep / 2.d0, 10) &
                              )
 
-! GAIMS changed
       do i = 1, ntraj0
 
-         ! only propagate once for each CBF (for Ms=0)
+         ! GAIMS: only propagate once for each CBF (for Ms=0)
          if (Bundle%Trajectory(i)%Ms /= 2) cycle
 
          call FMS_PropVV_a(Bundle%Trajectory(i), LastTraj, TimeStep, g1_0(i), g2_0(i))
 
-         ! copy the calculated trajectory information to the other BF of the
-         ! contracted triplet
-         ! only safe information specific to the sublevels.
+         ! GAIMS: Copy the calculated trajectory information to the other BFs
+         ! of the contracted triplet.
+         ! Only save information specific to the sublevels.
          ! If only certain SOM elemens are read, this should be changed so
          ! that SOMat is again preserved, together with ZSOMCurrent!!!!
          ! TODO(DH): Might be good to separate this into a function, since this code
@@ -153,12 +149,10 @@ contains
 
          ! ntraj0 end do
       end do
-! GAIMS end changed
 
-!Positions have been updated, so now update centroids here.
-!  Note: parents dont have updated ES at this point, but each centroid
-!  should have previous ES information
-!bfec
+      ! Positions have been updated, so now update centroids here.
+      ! Note: parents dont have updated ES at this point, but each centroid
+      ! should have previous ES information
       if (glzCentroids) then
          ! Centroids only updated for traj with Ms=2, so only once per CBF
          do i = 1, ntraj0
@@ -219,8 +213,7 @@ contains
       call FMS_Spawn(Bundle, Timestep)
       ntraj1 = Bundle%NumTraj
 
-!Update newly created centroids here.
-!bfec
+      ! Update newly created centroids here.
       if (glzCentroids) then
          do i = ntraj0 + 1, ntraj1
             do j = 1, i - 1
@@ -233,16 +226,16 @@ contains
             end do
          end do
       end if
+
 !     Update ES for new centroids.
 !     Note - these centroids will have duplicated ES calculations
 !     at the beginning of the next timestep when UpdateCentroid gets called for them again.
 !     One could add some logic to prevent this, but that seems overly cumbersome for a small performance hit
 !     (the new centroid calculations only get doubled on the timestep immediately after a spawn)
 
-      call FMS_Set_Amplitude(Bundle, &
-                             Prop_H(FMS_bHeff(Bundle), FMS_Get_Amplitude(Bundle), TimeStep / 2.d0, 10) &
+      call FMS_Set_Amplitude(Bundle, Prop_H( &
+                             FMS_bHeff(Bundle), FMS_Get_Amplitude(Bundle), TimeStep / 2.d0, 10) &
                              )
-
    contains
 
       ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
