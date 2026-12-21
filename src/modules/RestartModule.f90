@@ -173,7 +173,6 @@ contains
             itrajnew = itrajnew + 1
             call Btemp%Trajectory(itrajnew)%copy_from(B%Trajectory(itraj))
 
-!bfec
             if (glzCentroids) then
                jtrajnew = 0
                CBFi = B%Trajectory(itraj)%CBF

@@ -112,8 +112,7 @@
             end do
          end if
 
-!     Update centroids
-!bfec
+         ! Update centroids
          if (glzCentroids) then
             do i = 2, B1%NumTraj
                do j = 1, i - 1
