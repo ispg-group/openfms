@@ -473,7 +473,6 @@ contains
    subroutine FMS_BuildHS(Bundle)
       type(T_TrajectoryBundle), target :: Bundle
 
-      real(kind=DefReal) :: Threshold
       integer(kind=DefInt) :: IState, JState
       integer(kind=DefIntBlas) :: MatZ, Jerr, I4NumTraj
 
@@ -501,7 +500,6 @@ contains
       real(kind=DefReal) :: time_tmp1, time_tmp2
 
       call cpu_time(time_tmp1)
-      Threshold = gldRegThresh
 
       S => Bundle%BMatrices%S
       H => Bundle%BMatrices%H
@@ -541,16 +539,18 @@ contains
 
                      H(i, j) = KE + overlap_V(T_i, S_ij_precalc=S(i, j))
 
+                  else if (glzCentroids) then
+
+                     H(i, j) = KE + overlap_V(T_i, T_j, T_ij, S(i, j))
+
                   else
 
-                     if (glzCentroids) then
-                        H(i, j) = KE + overlap_V(T_i, T_j, T_ij, S(i, j))
-                     else
-                        H(i, j) = KE + overlap_V(T_i, T_j, S_ij_precalc=S(i, j))
-                     end if
+                     H(i, j) = KE + overlap_V(T_i, T_j, S_ij_precalc=S(i, j))
 
                   end if
+
                end if
+
             end if
 
             ! fill in the offdiagonl
@@ -606,7 +606,7 @@ contains
          NTossed = 0
          CTmpMat = 0.0d0
          do i = 1, Bundle%NumTraj
-            if (abs(EValues(i)) > Threshold) then
+            if (abs(EValues(i)) > GlDRegThresh) then
                DSTemp = d1 / EValues(i)
                DSTempSp5i = d1 / sqrt(EValues(i))
             else
