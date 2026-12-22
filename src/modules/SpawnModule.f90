@@ -246,7 +246,7 @@ contains
                            call FMS_CalculateSelectionTime(parent_s, child_s, child_i)
                         end if
                         call B1%add_traj(child_i)
-!bfec
+
                         if (glzStochastic) gldLastSpawnSto = spawn_time
 
                      else
@@ -320,7 +320,6 @@ contains
                         end if
                         !GAIMS change end
 
-                        !bfec
                         if (glzStochastic) gldLastSpawnSto = spawn_time
 
                      else

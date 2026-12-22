@@ -469,28 +469,12 @@ contains
       DNorm = sum(Ratios)
    end function FMS_Norm
 
-! Driver for calculating bundle quantities
-!>
-!!    Build Hamiltonian and overlap matrices for a bundle of trajectories.
-!!
-!!    SSOnly is true if we compute only intra-surface (diagonal in
-!!       electronic state index) terms
-!!    SSOnly is false if only inter-surface terms are to be computed
-!!
-!!    SSOnly is false for split propagator, where quantum propagation is
-!!       only for nonadiabatic coupling of basis functions
-!!    SSOnly should be true for fully coupled propagation -- This means
-!!       that the variable is misnamed.  SSOnly true means both single
-!!       surface and multi-surface are computed.  SSOnly false means
-!!       only multi-surface terms are computed.
-!<
+   !> Build Hamiltonian and overlap matrices for a bundle of trajectories.
    subroutine FMS_BuildHS(Bundle)
       type(T_TrajectoryBundle), target :: Bundle
 
-      real(kind=DefReal) :: Threshold
       integer(kind=DefInt) :: IState, JState
       integer(kind=DefIntBlas) :: MatZ, Jerr, I4NumTraj
-      integer(kind=DefInt) :: ISaddle
 
       real(kind=DefReal), dimension(Bundle%NumTraj) :: FV1, FV2, EValues
 
@@ -501,23 +485,19 @@ contains
       real(kind=DefReal), dimension(2, Bundle%NumTraj) :: FM1
 
       complex(kind=DefComp), dimension(Bundle%NumTraj, Bundle%NumTraj) :: CTmpMat, CEvec, CTmpMatSp5i
+      complex(kind=DefComp) :: KE
 
-      integer(kind=DefInt) :: NTossed, ICent
-      common / junky / NTossed
+      integer(kind=DefInt) :: i, j, ICent
+      integer(kind=DefInt), save :: NTossed
 
-      integer(kind=DefInt) :: ntraj, i, j, CBFi, CBFj
-
-      type(T_Trajectory), pointer :: T_i, T_j, T_ij ! these point to trajectories
-      ! and centroids from the bundle
-      ! makes the code readable!
+      ! These point to trajectories and centroids from the bundle
+      ! to make the code more readable
+      type(T_Trajectory), pointer :: T_i, T_j, T_ij
       complex(kind=DefComp), pointer, dimension(:, :) :: S, H, S_dot
 
       real(kind=DefReal) :: time_tmp1, time_tmp2
 
       call cpu_time(time_tmp1)
-      Threshold = gldRegThresh
-
-      ntraj = Bundle%NumTraj
 
       S => Bundle%BMatrices%S
       H => Bundle%BMatrices%H
@@ -527,70 +507,48 @@ contains
       H = (0., 0.)
       S_dot = (0., 0.)
 
-!     Load H,S, and SDot  matrices.
-      do i = 1, ntraj
+      ! Calculate H, S, and SDot  matrices.
+      do i = 1, Bundle%NumTraj
          do j = 1, i
 
             T_i => Bundle%Trajectory(i)
             T_j => Bundle%Trajectory(j)
             T_ij => null()
-!bfec
-!        GAIMS changed
-!        The idea is that within one CBF you once update T_ij for
-!        the Ms=2 TBF and then use the same centroid for every
-!        TBF within the CBF. When the next Ms=2 TBF appears, we
-!        know that a new CBF is reached.
-            if (glzCentroids .and. T_i%CBF /= T_j%CBF) then
-!           write(fmiOut,*) "i, j: ", i,j
-!           write(fmiOut,*) "IDi, IDj: ",T_i%StateID,T_j%StateID
-!           write(fmiOut,*) "Msi, Msj: ", T_i%Ms,T_j%Ms
-!           write(fmiOut,*) "CBFi, CBFj: ", T_i%CBF,T_j%CBF
-
-!!          if( T_i%Ms.eq.2 .and. T_j%Ms.eq.2 ) then
-               CBFi = T_i%CBF
-               CBFj = T_j%CBF
-               ICent = ((CBFi - 2) * (CBFi - 1)) / 2 + CBFj
-               T_ij => Bundle%Centroids(ICent)
-!!          endif
-            end if
-!        GAIMS changed end
 
             IState = T_i%StateID
             JState = T_j%StateID
 
-            ISaddle = gliSaddle
-            if (gliSaddle == 2) ISaddle = 0
-            if (gliSaddle == 3) then
-               if (i == j) then
-                  ISaddle = 0
-               else
-                  ISaddle = 1
-               end if
+            if (glzCentroids .and. T_i%CBF /= T_j%CBF) then
+               ICent = ((T_i%CBF - 2) * (T_i%CBF - 1)) / 2 + T_j%CBF
+               T_ij => Bundle%Centroids(ICent)
             end if
 
             S(i, j) = overlap(T_i, T_j)
 
-! Overlap will return elements of the individual overlap, which
-! can be passed to kinetic.  The overlaps themselves will be
-! passed to Potential and to CGSDoTT instead of being recalculated.
-! In case of Split-Operator: no need to calculate diagonal elements of H
+            ! No need to calculate diagonal elements of H in case of Split-Operator propagation
             if (glzFullyCoupled .or. IState /= JState) then
+
                ! If the overlap is beneath threshold, set matrix element to 0
                if (abs(S(i, j)) >= FPZero) then
+
+                  KE = overlap_KE(T_i, T_j, S(i, j))
+
                   if (i == j) then
 
-                     H(i, j) = overlap_KE(T_i, T_i, S(i, j)) + overlap_V(T_i, S_ij_precalc=S(i, j))
+                     H(i, j) = KE + overlap_V(T_i, S_ij_precalc=S(i, j))
+
+                  else if (glzCentroids) then
+
+                     H(i, j) = KE + overlap_V(T_i, T_j, T_ij, S(i, j))
 
                   else
 
-                     if (glzCentroids) then
-                        H(i, j) = overlap_KE(T_i, T_j, S(i, j)) + overlap_V(T_i, T_j, T_ij, S(i, j))
-                     else
-                        H(i, j) = overlap_KE(T_i, T_j, S(i, j)) + overlap_V(T_i, T_j, S_ij_precalc=S(i, j))
-                     end if
+                     H(i, j) = KE + overlap_V(T_i, T_j, S_ij_precalc=S(i, j))
 
                   end if
+
                end if
+
             end if
 
             ! fill in the offdiagonl
@@ -598,12 +556,11 @@ contains
             S(j, i) = conjg(S(i, j))
 
             ! zero the overlaps bettwen trajectories on different states
-            ! GAIMS update
+            ! GAIMS: zero overlaps between different Ms sublevels
             if ((IState /= JState) .or. (T_i%Ms /= T_j%Ms)) then
                S(i, j) = 0.d0
                S(j, i) = 0.d0
             end if
-            ! GAIMS update end
 
             ! For SSOnly=false, meaning no single-surface terms should survive,
             ! make sure the appropriate H elements are zero.
@@ -650,7 +607,7 @@ contains
          NTossed = 0
          CTmpMat = 0.0d0
          do i = 1, Bundle%NumTraj
-            if (abs(EValues(i)) > Threshold) then
+            if (abs(EValues(i)) > GlDRegThresh) then
                DSTemp = d1 / EValues(i)
                DSTempSp5i = d1 / sqrt(EValues(i))
             else
@@ -667,31 +624,27 @@ contains
          ! Assemble the effective Hamiltonian which enters the coupled equations
          ! for the trajectory amplitudes
          Bundle%BMatrices%SInv = matmul(CEvec, CTmpMat)
-         ! mbn: on the HP platform it is not possible to compile with the -O2 flag
-         ! if Bundle%HEff is used instead of an intermediate matrix (CTmpMat).
-         ! This should not be the case but the use of CTmpMat solves the problem
+
          CTmpMat = Bundle%BMatrices%H - c1i * Bundle%BMatrices%SDot
+         Bundle%BMatrices%HEff = matmul(Bundle%BMatrices%SInv, CTmpMat)
+
          Bundle%BMatrices%Sp5i = matmul(CEvec, CTmpMatSp5i)
          Bundle%BMatrices%HEff1 = Bundle%BMatrices%H - c1i * Bundle%BMatrices%SDot
-         Bundle%BMatrices%HEff = matmul(Bundle%BMatrices%SInv, CTmpMat)
 
          call cpu_time(time_tmp2)
          glTimers%inv = glTimers%inv + time_tmp2 - time_tmp1
-      else
+
+      else ! iterinv = .true., currently dead code
+
          Bundle%BMatrices%HEff1 = Bundle%BMatrices%H - c1i * Bundle%BMatrices%SDot
+
       end if
 
-!     Flip flags
       do i = 1, Bundle%NumTraj
          call FMS_BundleUpdated(Bundle%Trajectory(i))
       end do
 
-      if (glzCentroids) then
-         nullify (T_i, T_j, T_ij, S, H, S_dot)
-      else
-         nullify (T_i, T_j, S, H, S_dot)
-      end if
-
+      nullify (T_i, T_j, T_ij, S, H, S_dot)
    end subroutine FMS_BuildHS
 
 !>
@@ -888,61 +841,48 @@ contains
 
    end function FMS_KineticB
 
+!>    Computes potential energy of a trajectory bundle.
 !>
-!!    Computes potential energy of a trajectory bundle.
-!!    \param Incoherent (Optional) If .True., computes an incoherent
-!!    sum.  The default is .False., i.e. computes a coherent sum.
-!!    @ingroup analysis
-!<
+!>    \param Incoherent (Optional) If .True., computes an incoherent
+!>    sum.  The default is .False., i.e. computes a coherent sum.
    function FMS_PotentialB(Bundle, Incoherent) result(Energy)
-      type(T_TrajectoryBundle) :: Bundle
+      type(T_TrajectoryBundle), intent(in) :: Bundle
       real(kind=DefReal) :: Energy
       logical, optional :: Incoherent
-!      intent (in) Bundle
       integer(kind=DefInt) :: ITraj, JTraj
       logical :: IncSum
 
       complex(kind=DefComp) :: ctemp
-      integer(kind=DefInt) :: CBFi, CBFj
+      integer(kind=DefInt) :: CBFi, CBFj, icent
 
       IncSum = .false.
       if (present(Incoherent)) IncSum = Incoherent
 
       ctemp = d1
-      Energy = 0
-!tjm  The following only works as expected when analytic integrals are
-!tjm  both available and equivalent to second-order saddle point
-      if (GliSaddle >= 2) GliSaddle = 0
-      if (GliSaddle >= 2) GliSaddle = 0
+      Energy = 0.0d0
+
       do ITraj = 1, Bundle%NumTraj
 
-!     For incoherent sums, skip these off-diagonal terms
+         ! For incoherent sums, skip these off-diagonal terms
          if (.not. IncSum) then
             do JTraj = 1, ITraj - 1
                CBFi = Bundle%Trajectory(ITraj)%CBF
                CBFj = Bundle%Trajectory(JTraj)%CBF
-!bfec
                if (glzCentroids .and. (CBFi /= CBFj)) then
-                  Energy = Energy + 2.0 * real( &
+                  icent = ((CBFi - 2) * (CBFi - 1)) / 2 + CBFj
+                  Energy = Energy + 2 * real( &
                            conjg(Bundle%Trajectory(ITraj)%Amplitude) * Bundle%Trajectory(JTraj)%Amplitude * &
-                           overlap_V(Bundle%Trajectory(ITraj), Bundle%Trajectory(JTraj), &
-                                     Bundle%Centroids(((CBFi - 2) * (CBFi - 1)) / 2 + CBFj)))
-!     &                 Bundle%Centroids(((ITraj-2)*(ITraj-1))/2+JTraj)))
+                           overlap_V(Bundle%Trajectory(ITraj), Bundle%Trajectory(JTraj), Bundle%Centroids(icent)))
                else
-                  Energy = Energy + 2.0 * real( &
+                  Energy = Energy + 2 * real( &
                            conjg(Bundle%Trajectory(ITraj)%Amplitude) * Bundle%Trajectory(JTraj)%Amplitude * &
                            overlap_V(Bundle%Trajectory(ITraj), Bundle%Trajectory(JTraj)))
                end if
-!    $              FMS_CGVTT(
-!    &                 Bundle%Trajectory(ITraj),
-!    $                 Bundle%Trajectory(JTraj),centroid=
-!    $                 Bundle%Centroids(((ITraj-2)*(ITraj-1))/2+JTraj)))
             end do
          end if
 
-!     Diagonal terms
+         ! Diagonal terms
          Energy = Energy + FMS_Weight(Bundle%Trajectory(ITraj)) * real(overlap_V(Bundle%Trajectory(ITraj)))
-!    &        FMS_CGVTT(Bundle%Trajectory(ITraj))
       end do
 
 !     Add energy from dead trajectories
@@ -951,7 +891,7 @@ contains
 !        For incoherent sums, skip these off-diagonal terms
          if (.not. IncSum) then
             do JTraj = 1, ITraj - 1
-               Energy = Energy + 2.0 * real( &
+               Energy = Energy + 2 * real( &
                         conjg(Bundle%DeadTraj(ITraj)%Amplitude) * &
                         Bundle%DeadTraj(JTraj)%Amplitude * &
                         (Bundle%DeadH(iTraj, jTraj) - overlap_KE(Bundle%DeadTraj(iTraj), Bundle%DeadTraj(jTraj))) &

@@ -61,13 +61,13 @@ subroutine FMS_ReadNameList(NumParticles, NumStates, NumTraj, SimulationTime)
    real(kind=DefReal) :: PopToSpawn
    real(kind=DefReal) :: RegThresh
    real(kind=DefReal) :: DecoherenceTime
-!bfec
+
    real(kind=DefReal) :: StochasticThresh
    ! Switch on AIMSWISS?
    logical :: StochasticSwiss
    logical :: StochasticStateSpecific
 
-! xf added
+   ! XFAIMS variables
    real(kind=DefReal) :: CoupFieldTimeStep
    real(kind=DefReal) :: tspwnixf
    real(kind=DefReal) :: tspwnfxf
@@ -81,15 +81,13 @@ subroutine FMS_ReadNameList(NumParticles, NumStates, NumTraj, SimulationTime)
    real(kind=DefReal) :: CEP_xfr
    logical :: IgnoreStateAferField
    logical :: onespawnonly_xfr, XFAIMS
-! xf added end
 
-! GAIMS added
+   ! GAIMS variables
    integer(kind=DefInt) :: NumSinglets
    integer(kind=DefInt) :: NumTriplets
    real(kind=DefReal) :: SOCThresh
    real(kind=DefReal) :: ShiftTrip
    logical :: SPA1_SOC_model
-! GAIMS added end
 
    logical :: zMMFile
 
@@ -338,12 +336,13 @@ subroutine FMS_ReadNameList(NumParticles, NumStates, NumTraj, SimulationTime)
    IzmCoupC = 0.0006127d0
    Grsigma = 10.0d0
    FullyCoupled = .true.
+
    Stochastic = .false.
-!bfec
    StochasticThresh = 1.0d-10
    StochasticOlap = .false.
    StochasticStateSpecific = .false.
    StochasticSwiss = .false.
+
    CentroidApprox = .true.
    IBrown = 1
    InitState = -1
@@ -557,9 +556,9 @@ subroutine FMS_ReadNameList(NumParticles, NumStates, NumTraj, SimulationTime)
    call GAIMS_model_params%initialize(r_sigma=Grsigma)
 
    glzFullyCoupled = FullyCoupled
+
    glzStochastic = Stochastic
    glzSPA1_SOC_model = SPA1_SOC_model
-!bfec
    gldStochaThresh = StochasticThresh
    glzCentroids = CentroidApprox
    glzStoOlap = StochasticOlap
@@ -668,12 +667,13 @@ subroutine FMS_ReadNameList(NumParticles, NumStates, NumTraj, SimulationTime)
    indFModeSharp = FModeSharp
    indEquilTStep = EquilTStep
    inIRestart = IRestart
-!bfec
+
    if (IRestart /= 0) then
       glirestTC = 1
    else
       glirestTC = 0
    end if
+
    inIRestartTraj = IRestartTraj
    inzEquiCon = EquiCon
    innEquiStepPrint = nEquiStepPrint
@@ -696,8 +696,8 @@ subroutine FMS_ReadNameList(NumParticles, NumStates, NumTraj, SimulationTime)
    gldCoupFieldTimeStep = CoupFieldTimeStep
    gldIgnoreStateAferField = IgnoreStateAferField
 ! xf added end
-! GAIMS added
-   !If NumSinglets and NumTriplets not specified, assume all states are singlet
+
+   ! GAIMS: If NumSinglets and NumTriplets not specified, assume all states are singlet
    if (NumTriplets == 0 .and. NumSinglets == -1) NumSinglets = NumStates
    NSing = NumSinglets
    NTrip = NumTriplets

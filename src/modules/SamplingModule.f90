@@ -1381,7 +1381,6 @@ contains
       end do
 
       ! 3. update centroids
-!bfec
       if (glzCentroids) then
          do n = 2, ntraj
             do m = 1, n - 1

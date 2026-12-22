@@ -127,7 +127,6 @@ contains
          B1%Trajectory(ITraj)%TrajID = -1
       end do
 
-!bfec
       if (glzCentroids) then
          if (NCBFs > 1) then
             allocate (B1%Centroids(((NCBFs - 1) * NCBFs) / 2))
@@ -190,14 +189,11 @@ contains
          deallocate (B%Trajectory)
       end if
 
-!bfec
-      if (glzCentroids) then
-         if (allocated(B%Centroids)) then
-            do n = 1, size(B%Centroids)
-               call B%Centroids(n)%destroy()
-            end do
-            deallocate (B%Centroids)
-         end if
+      if (allocated(B%Centroids)) then
+         do n = 1, size(B%Centroids)
+            call B%Centroids(n)%destroy()
+         end do
+         deallocate (B%Centroids)
       end if
 
       if (allocated(B%DeadTraj)) then
@@ -243,7 +239,6 @@ contains
 
       B1%CurrentTime = B2%CurrentTime
 
-      !GAIMS added
       B1%NCBFs = B2%NCBFs
 
       if (B2%NumTraj > 0) then
@@ -328,38 +323,29 @@ contains
       end do
 
 !     Copy centroids
-!bfec
       if (glzCentroids) then
-!       do ITraj=1,((B1%NumTraj*(B1%NumTraj-1))/2)
          do ITraj = 1, ((B1%NCBFs * (B1%NCBFs - 1)) / 2)
             call BTemp%Centroids(ITraj)%copy_from(B1%Centroids(ITraj))
          end do
 
          call BTemp%Trajectory(NumTrajP1)%copy_from(T1)
-!     GAIMS added
+
          BTemp%NCBFs = B1%NCBFs + 1
          BTemp%Trajectory(NumTrajP1)%CBF = BTemp%NCBFs
-!     GAIMS end added
 
-!     Create centroids for new trajectory
-!       do iTraj=1,B1%NumTraj
-!          iCent=(B1%NumTraj*(B1%NumTraj-1))/2+iTraj
+         ! Create centroids for new trajectory
          do iCBF = 1, B1%NCBFs
             iCent = (B1%NCBFs * (B1%NCBFs - 1)) / 2 + iCBF
             BTemp%Centroids(iCent)%zCent = .true.
             BTemp%Centroids(iCent)%TrajID = -iCent
             BTemp%Centroids(iCent)%CentID = [BTemp%Trajectory(NumTrajP1)%CBF, iCBF]
-!     $        (/ T1%CBF, B1%Trajectory(iTraj)%CBF /)
-!          BTemp%Centroids(iCBF)%NumStates=
-!     $    BTemp%Trajectory(1)%NumStates
          end do
       end if
+
       BTemp%CurrentTime = B1%CurrentTime
 
       BTemp%Trajectory(NumTrajP1)%triplet = .false.
       BTemp%Trajectory(NumTrajP1)%Ms = 2
-
-!     GAIMS end added
 
       if (allocated(B1%DeadH)) BTemp%DeadH = B1%DeadH
 

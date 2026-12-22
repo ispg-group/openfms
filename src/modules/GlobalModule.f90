@@ -111,7 +111,7 @@ module GlobalModule
    real(kind=DefReal) :: GlDTripletShift !< Global (additional) triplet energy shift
    real(kind=DefReal) :: GlDRegThresh !< Regularization Threshold.
    ! TODO: Maybe put this to BundleModule params
-   integer(kind=DefInt) :: GlISaddle !< Type of saddle point approximation to use in integral evaluation
+   integer(kind=DefInt) :: GlISaddle !< Type of saddle point approximation to use in integral evaluation (currently not used)
    logical :: glzMinSearch
    logical :: glzIterInv
    integer(DefInt) :: NumInitBasis
