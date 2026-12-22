@@ -129,7 +129,7 @@ contains
 
       ! See if an update is needed
       do i = 1, Bundle%NumTraj
-         if (.not. FMS_IsAmpDotCurrent(Bundle%Trajectory(iTraj))) then
+         if (.not. FMS_IsAmpDotCurrent(Bundle%Trajectory(i))) then
             call FMS_CalcAmpDot(Bundle)
             exit
          end if
@@ -487,11 +487,9 @@ contains
       complex(kind=DefComp), dimension(Bundle%NumTraj, Bundle%NumTraj) :: CTmpMat, CEvec, CTmpMatSp5i
       complex(kind=DefComp) :: KE
 
-      integer(kind=DefInt) :: ICent
+      integer(kind=DefInt) :: i, j, ICent
       integer(kind=DefInt), save :: NTossed
-      logical, parameter :: IterInv = .false.
 
-      integer(kind=DefInt) :: i, j
       ! These point to trajectories and centroids from the bundle
       ! to make the code more readable
       type(T_Trajectory), pointer :: T_i, T_j, T_ij
@@ -589,7 +587,7 @@ contains
       call cpu_time(time_tmp2)
       glTimers%bhs = glTimers%bhs + time_tmp2 - time_tmp1
 
-      if (.not. IterInv) then
+      if (.not. glzIterInv) then
 !---------------------------------------------------------------
 !     Invert S matrix using a regularized inversion code.
 !---------------------------------------------------------------
@@ -600,6 +598,9 @@ contains
 
          I4NumTraj = Bundle%NumTraj
          call fms_ch(I4NumTraj, I4NumTraj, OReal, OImag, EValues, MatZ, EVReal, EVImag, FV1, FV2, FM1, Jerr)
+         if (Jerr /= 0) then
+            call FMS_DieError('FMS_BuildHS: Diagonalization of the overlap matrix S failed')
+         end if
 
          CEvec = EVReal + c1i * EVImag
 
@@ -653,15 +654,12 @@ contains
 !<
    subroutine FMS_CalcAmpDot(B1)
       type(T_TrajectoryBundle) :: B1 !< Calculate time-derivatives quantum amplitude for this bundle
-      complex(kind=DefComp), allocatable :: Amp(:)
-      complex(kind=DefComp), allocatable :: CX(:), CB(:)
-      complex(kind=DefComp), allocatable :: SMat(:, :)
+      complex(kind=DefComp), allocatable, save :: Amp(:)
+      complex(kind=DefComp), allocatable, save :: CX(:), CB(:)
+      complex(kind=DefComp), allocatable, save :: SMat(:, :)
       integer(kind=DefInt) :: ITraj, JTraj, NumTraj
-      integer(kind=DefInt) :: LastDimension
+      integer(kind=DefInt), save :: LastDimension = 0
       real(kind=DefReal) :: time_tmp1, time_tmp2
-
-      save LastDimension
-      save Amp, CX, CB, SMat
 
       if (LastDimension /= B1%NumTraj) then
          if (allocated(Amp)) then
