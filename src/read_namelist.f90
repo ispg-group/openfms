@@ -771,6 +771,8 @@ subroutine FMS_ReadNameList(NumParticles, NumStates, NumTraj, SimulationTime)
    if (Adaptive) write (fmiOut, *) "WARNING: 'Adaptive' keyword has been removed and has no effect"
    if (.not. AssumeHermitian) call FMS_DieError("'AssumeHermitian' keyword has been removed")
 
+   if (IterInv) call FMS_DieError("'IterInv = .true.' is not supported")
+
 !
 !     Make sure required variables have been set
 !

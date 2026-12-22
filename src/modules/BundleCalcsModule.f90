@@ -503,9 +503,7 @@ contains
       complex(kind=DefComp), dimension(Bundle%NumTraj, Bundle%NumTraj) :: CTmpMat, CEvec, CTmpMatSp5i
 
       integer(kind=DefInt) :: NTossed, ICent
-      logical :: IterInv
       common / junky / NTossed
-      common / CGCommon / IterInv
 
       integer(kind=DefInt) :: ntraj, i, j, CBFi, CBFj
 
@@ -632,7 +630,7 @@ contains
       call cpu_time(time_tmp2)
       glTimers%bhs = glTimers%bhs + time_tmp2 - time_tmp1
 
-      if (.not. IterInv) then
+      if (.not. glzIterInv) then
 !---------------------------------------------------------------
 !     Invert S matrix using a regularized inversion code.
 !---------------------------------------------------------------
