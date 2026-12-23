@@ -414,24 +414,11 @@ contains
    !> Build Hamiltonian and overlap matrices for a bundle of trajectories.
    subroutine FMS_BuildHS(Bundle)
       type(T_TrajectoryBundle), target :: Bundle
-
       integer(kind=DefInt) :: IState, JState
-      integer(kind=DefIntBlas) :: MatZ, Jerr, I4NumTraj
-
-      real(kind=DefReal), dimension(Bundle%NumTraj) :: FV1, FV2, EValues
-
-      real(kind=DefReal) :: DSTempSp5i, DSTemp
-
-      real(kind=DefReal), dimension(Bundle%NumTraj, Bundle%NumTraj) :: EVReal, EVImag, OReal, OImag
-
-      real(kind=DefReal), dimension(2, Bundle%NumTraj) :: FM1
-
-      complex(kind=DefComp), dimension(Bundle%NumTraj, Bundle%NumTraj) :: CTmpMat, CEvec, CTmpMatSp5i
+      complex(kind=DefComp), dimension(Bundle%NumTraj, Bundle%NumTraj) :: CTmpMat
       complex(kind=DefComp) :: KE
-
       integer(kind=DefInt) :: i, j, ICent
       integer(kind=DefInt), save :: NTossed
-
       ! These point to trajectories and centroids from the bundle
       ! to make the code more readable
       type(T_Trajectory), pointer :: T_i, T_j, T_ij
@@ -529,56 +516,71 @@ contains
       call cpu_time(time_tmp2)
       glTimers%bhs = glTimers%bhs + time_tmp2 - time_tmp1
 
-!---------------------------------------------------------------
-!     Invert S matrix using a regularized inversion code.
-!---------------------------------------------------------------
-      call cpu_time(time_tmp1)
-      MatZ = 1 ! We want BOTH Evals and Evecs
-      OReal = real(Bundle%BMatrices%S)
-      OImag = real(-c1i * Bundle%BMatrices%S)
-
-      I4NumTraj = Bundle%NumTraj
-      call fms_ch(I4NumTraj, I4NumTraj, OReal, OImag, EValues, MatZ, EVReal, EVImag, FV1, FV2, FM1, Jerr)
-      if (Jerr /= 0) then
-         call FMS_DieError('FMS_BuildHS: Diagonalization of the overlap matrix S failed')
-      end if
-
-      CEvec = EVReal + c1i * EVImag
-
-      NTossed = 0
-      CTmpMat = 0.0d0
-      do i = 1, Bundle%NumTraj
-         if (abs(EValues(i)) > GlDRegThresh) then
-            DSTemp = d1 / EValues(i)
-            DSTempSp5i = d1 / sqrt(EValues(i))
-         else
-            NTossed = NTossed + 1
-            DSTemp = 0.0d0
-            DSTempSp5i = 0
-         end if
-         do j = 1, Bundle%NumTraj
-            CTmpMat(i, j) = DSTemp * conjg(CEvec(j, i))
-            CTmpMatSp5i(i, j) = DSTempSp5i * conjg(CEvec(j, i))
-         end do
-      end do
+      call invert_S(Bundle)
 
       ! Assemble the effective Hamiltonian which enters the coupled equations
-      ! for the trajectory amplitudes
-      Bundle%BMatrices%SInv = matmul(CEvec, CTmpMat)
-
+      ! for the trajectory amplitudes.
       CTmpMat = Bundle%BMatrices%H - c1i * Bundle%BMatrices%SDot
       Bundle%BMatrices%HEff = matmul(Bundle%BMatrices%SInv, CTmpMat)
-
-      Bundle%BMatrices%Sp5i = matmul(CEvec, CTmpMatSp5i)
-
-      call cpu_time(time_tmp2)
-      glTimers%inv = glTimers%inv + time_tmp2 - time_tmp1
 
       do i = 1, Bundle%NumTraj
          call FMS_BundleUpdated(Bundle%Trajectory(i))
       end do
 
       nullify (T_i, T_j, T_ij, S, H, S_dot)
+
+   contains
+
+      !> Invert S matrix using a regularized inversion code.
+      !>
+      !> Stores inverted matrix to Bundle%BMatrices%Sinv
+      subroutine invert_S(Bundle)
+         type(T_TrajectoryBundle), target :: Bundle
+         integer(kind=DefIntBlas) :: MatZ, Jerr, I4NumTraj
+         real(kind=DefReal), dimension(Bundle%NumTraj) :: FV1, FV2, EValues
+         real(kind=DefReal) :: DSTempSp5i, DSTemp
+         real(kind=DefReal), dimension(Bundle%NumTraj, Bundle%NumTraj) :: EVReal, EVImag, OReal, OImag
+         real(kind=DefReal), dimension(2, Bundle%NumTraj) :: FM1
+         complex(kind=DefComp), dimension(Bundle%NumTraj, Bundle%NumTraj) :: CEvec, CTmpMatSp5i
+
+         call cpu_time(time_tmp1)
+
+         MatZ = 1 ! We want BOTH Evals and Evecs
+         OReal = real(Bundle%BMatrices%S)
+         OImag = real(-c1i * Bundle%BMatrices%S)
+
+         I4NumTraj = Bundle%NumTraj
+         call fms_ch(I4NumTraj, I4NumTraj, OReal, OImag, EValues, MatZ, EVReal, EVImag, FV1, FV2, FM1, Jerr)
+         if (Jerr /= 0) then
+            call FMS_DieError('FMS_BuildHS: Diagonalization of the overlap matrix S failed')
+         end if
+
+         CEvec = EVReal + c1i * EVImag
+
+         NTossed = 0
+         CTmpMat = 0.0d0
+         do i = 1, Bundle%NumTraj
+            if (abs(EValues(i)) > GlDRegThresh) then
+               DSTemp = d1 / EValues(i)
+               DSTempSp5i = d1 / sqrt(EValues(i))
+            else
+               NTossed = NTossed + 1
+               DSTemp = 0.0d0
+               DSTempSp5i = 0
+            end if
+            do j = 1, Bundle%NumTraj
+               CTmpMat(i, j) = DSTemp * conjg(CEvec(j, i))
+               CTmpMatSp5i(i, j) = DSTempSp5i * conjg(CEvec(j, i))
+            end do
+         end do
+
+         Bundle%BMatrices%SInv = matmul(CEvec, CTmpMat)
+         Bundle%BMatrices%Sp5i = matmul(CEvec, CTmpMatSp5i)
+
+         call cpu_time(time_tmp2)
+         glTimers%inv = glTimers%inv + time_tmp2 - time_tmp1
+      end subroutine invert_s
+
    end subroutine FMS_BuildHS
 
 !>
