@@ -39,7 +39,6 @@ module TrajectoryCalcsModule
    public :: FMS_Dipole, FMS_TransDipole
    public :: FMS_PhaseDot, FMS_TransDipoleIJxf
    public :: FMS_isBundleCurrent, FMS_BundleUpdated
-   public :: FMS_isAmpDotCurrent, FMS_AmpDotUpdated
 
 !--------------------------------------------------------------------!
 !                 DERIVED TYPES FOR TRAJECTORIES                     !
@@ -1541,21 +1540,6 @@ contains
       T1%BFlags%zBundleCurrent = .true.
 
    end subroutine FMS_BundleUpdated
-
-   function FMS_IsAmpDotCurrent(T1) result(zCurrent)
-      type(T_Trajectory), intent(in) :: T1
-      logical :: zCurrent
-
-      zCurrent = T1%BFlags%zAmpDotCurrent
-
-   end function FMS_IsAmpDotCurrent
-
-   subroutine FMS_AmpDotUpdated(T1)
-      type(T_Trajectory) :: T1
-
-      T1%BFlags%zAmpDotCurrent = .true.
-
-   end subroutine FMS_AmpDotUpdated
 
    subroutine FMS_SetIgnoreError(T1, flag)
       type(T_Trajectory) :: T1

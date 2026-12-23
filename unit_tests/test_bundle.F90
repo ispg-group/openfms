@@ -3,7 +3,7 @@ module test_bundle
    use testutils, only: check_dieerror_called
    use GlobalModule
    use BundleModule
-   use TrajectoryCalcsModule, only: FMS_isBundleCurrent, FMS_isAmpDotCurrent
+   use TrajectoryCalcsModule, only: FMS_isBundleCurrent
    implicit none
    private
 
@@ -76,10 +76,6 @@ contains
       if (allocated(error)) return
       call check(error, size(B%BMatrices%HEff), NUM_TRAJ * NUM_TRAJ)
       if (allocated(error)) return
-      call check(error, size(B%BMatrices%HEff1), NUM_TRAJ * NUM_TRAJ)
-      if (allocated(error)) return
-      call check(error, size(B%BMatrices%AmpDot), NUM_TRAJ)
-      if (allocated(error)) return
 
       ! Check that we can destroy "empty" Trajectory
       call B%destroy()
@@ -132,7 +128,6 @@ contains
       do itraj = 1, B2%NumTraj
          ! TODO(DH) Is this correct?? See comment in BundleModule::assign_bundle
          call check(error, FMS_IsBundleCurrent(B2%Trajectory(itraj)), .false.)
-         call check(error, FMS_IsAmpDotCurrent(B2%Trajectory(itraj)), .false.)
       end do
 
       NUM_TRAJ_SQUARED = NUM_TRAJ(1) * NUM_TRAJ(1)
@@ -150,10 +145,6 @@ contains
       call check(error, size(B2%BMatrices%Sp5), NUM_TRAJ_SQUARED)
       if (allocated(error)) return
       call check(error, size(B2%BMatrices%HEff), NUM_TRAJ_SQUARED)
-      if (allocated(error)) return
-      call check(error, size(B2%BMatrices%HEff1), NUM_TRAJ_SQUARED)
-      if (allocated(error)) return
-      call check(error, size(B2%BMatrices%AmpDot), NUM_TRAJ(1))
       if (allocated(error)) return
 
    end subroutine test_assign
@@ -202,10 +193,6 @@ contains
       call check(error,.not. allocated(B%BMatrices%Sp5))
       if (allocated(error)) return
       call check(error,.not. allocated(B%BMatrices%HEff))
-      if (allocated(error)) return
-      call check(error,.not. allocated(B%BMatrices%HEff1))
-      if (allocated(error)) return
-      call check(error,.not. allocated(B%BMatrices%AmpDot))
       if (allocated(error)) return
 
       call check(error, B%NumParticles, 0, 'Destroyed trajectory should have no particles!')

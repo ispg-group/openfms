@@ -19,8 +19,7 @@
 module BundleModule
    use GlobalModule
    use TrajectoryModule
-   use TrajectoryCalcsModule, only: FMS_isBundleCurrent, &
-                                    FMS_isAmpDotCurrent, FMS_BundleUpdated, FMS_AmpDotUpdated
+   use TrajectoryCalcsModule, only: FMS_isBundleCurrent, FMS_BundleUpdated
 
    implicit none
 
@@ -39,10 +38,7 @@ module BundleModule
                                                              SInv, & !< Overlap Inverse
                                                              Sp5i, & !< \f$S^{-1/2}\f$
                                                              Sp5, & !< \f$S^{ 1/2}\f$
-                                                             HEff, & !< Effective Hamiltonian
-                                                             HEff1 !< Effective Hamiltonian before multiplying by \f$S^{-1}\f$
-
-      complex(kind=DefComp), allocatable :: AmpDot(:) !< Time derivative of amplitude for each Trajectory
+                                                             HEff !< Effective Hamiltonian
 
    end type T_BundleMatrices
 
@@ -148,9 +144,7 @@ contains
                 B1%BMatrices%SInv(NumTraj, NumTraj), &
                 B1%BMatrices%Sp5i(NumTraj, NumTraj), &
                 B1%BMatrices%Sp5(NumTraj, NumTraj), &
-                B1%BMatrices%HEff(NumTraj, NumTraj), &
-                B1%BMatrices%HEff1(NumTraj, NumTraj), &
-                B1%BMatrices%AmpDot(NumTraj))
+                B1%BMatrices%HEff(NumTraj, NumTraj))
 
       if (NumDeadTraj > 0) then
          allocate (B1%DeadTraj(NumDeadTraj))
@@ -212,8 +206,6 @@ contains
       if (allocated(B%BMatrices%Sp5i)) deallocate (B%BMatrices%Sp5i)
       if (allocated(B%BMatrices%Sp5)) deallocate (B%BMatrices%Sp5)
       if (allocated(B%BMatrices%HEff)) deallocate (B%BMatrices%HEff)
-      if (allocated(B%BMatrices%HEff1)) deallocate (B%BMatrices%HEff1)
-      if (allocated(B%BMatrices%AmpDot)) deallocate (B%BMatrices%AmpDot)
 
    end subroutine destroy_bundle
 
@@ -249,17 +241,13 @@ contains
          B1%BMatrices%Sp5i = B2%BMatrices%Sp5i
          B1%BMatrices%Sp5 = B2%BMatrices%Sp5
          B1%BMatrices%HEff = B2%BMatrices%HEff
-         B1%BMatrices%HEff1 = B2%BMatrices%HEff1
-         B1%BMatrices%AmpDot = B2%BMatrices%AmpDot
 
          do ITraj = 1, B2%NumTraj
             call B1%Trajectory(ITraj)%copy_from(B2%Trajectory(ITraj))
             ! TODO(DH) Is this correct?? Or should it be:
             ! if (FMS_IsBundleCurrent(B2%Trajectory(ITraj))) call FMS_BundleUpdated(B1%Trajectory(ITraj))
-            ! if (FMS_IsAmpDotCurrent(B2%Trajectory(ITraj))) call FMS_AmpDotUpdated(B1%Trajectory(ITraj))
             ! See also comment at the end of FMS_AssignTrajectory
             if (FMS_IsBundleCurrent(B1%Trajectory(ITraj))) call FMS_BundleUpdated(B2%Trajectory(ITraj))
-            if (FMS_IsAmpDotCurrent(B1%Trajectory(ITraj))) call FMS_AmpDotUpdated(B2%Trajectory(ITraj))
          end do
 
          if (glzCentroids) then

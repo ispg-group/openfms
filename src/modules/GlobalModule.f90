@@ -113,7 +113,6 @@ module GlobalModule
    ! TODO: Maybe put this to BundleModule params
    integer(kind=DefInt) :: GlISaddle !< Type of saddle point approximation to use in integral evaluation (currently not used)
    logical :: glzMinSearch
-   logical :: glzIterInv
    integer(DefInt) :: NumInitBasis
    real(kind=DefReal) :: gldCurrentTStep
    real(kind=DefReal) :: gldTimeStep
