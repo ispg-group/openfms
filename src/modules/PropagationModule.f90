@@ -7,7 +7,7 @@ module PropagationModule
    use TrajectoryModule
    use TrajectoryCalcsModule, only: FMS_GetForce, FMS_PhaseDot, FMS_PosDot, FMS_MomDot
    use BundleModule
-   use BundleCalcsModule, only: FMS_UpdateCentroid
+   use BundleCalcsModule, only: FMS_Norm, FMS_Branching, FMS_UpdateCentroid
    use VerletModule, only: FMS_PropVV_a, FMS_PropVV_b
    use SpawnModule, only: FMS_Spawn, FMS_SpawnDCouple, spawn_params
    implicit none
@@ -22,7 +22,6 @@ contains
 !     Split-Operator propagation
 !-------------------------------------------------------------
    subroutine FMS_PropSplitOperator(Bundle, TimeStep)
-      use BundleCalcsModule, only: FMS_Norm, FMS_Branching
       type(T_TrajectoryBundle), intent(inout) :: Bundle
       real(kind=DefReal), intent(in) :: TimeStep
       real(kind=DefReal) :: HalfTimeStep
@@ -462,7 +461,6 @@ contains
 !!    @ingroup propagation
 !<
    subroutine FMS_Renormalize(B1, OldNorms, DNorm0)
-      use BundleCalcsModule, only: FMS_Norm, FMS_Branching
       type(T_TrajectoryBundle), intent(inout) :: B1
       real(kind=DefReal), intent(in) :: OldNorms(B1%NumStates)
       real(kind=DefReal), intent(in) :: DNorm0
@@ -520,8 +518,7 @@ contains
       use GlobalModule
       use TrajectoryCalcsModule, only: Potential, Kinetic
       use BundleModule
-      use BundleCalcsModule, only: FMS_Norm, FMS_Branching, &
-                                   Potential, FMS_PotentialB, Kinetic, FMS_KineticB
+      use BundleCalcsModule, only: Potential, FMS_PotentialB, Kinetic, FMS_KineticB
       use FMSModule, only: FMS_Shutdown
       use SMDModule, only: smSMD, SMD_Completed
       type(T_TrajectoryBundle), intent(inout) :: Bundle, BSave

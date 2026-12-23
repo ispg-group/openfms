@@ -9,7 +9,7 @@ module BundleCalcsModule
    use GlobalModule
    use TrajectoryModule
    use TrajectoryCalcsModule, only: FMS_Weight, FMS_WeightC, FMS_KineticT, FMS_IsBundleCurrent, &
-                                    FMS_IsAmpDotCurrent, FMS_AmpDotUpdated, FMS_BundleUpdated
+                                    FMS_BundleUpdated
    use BundleModule
    use EispackModule, only: FMS_CH
    use OverlapModule, only: overlap, overlap_KE, overlap_V, overlap_S_Dot
@@ -20,7 +20,7 @@ module BundleCalcsModule
    public :: FMS_Norm, FMS_Branching, FMS_UpdateCentroid
    public :: FMS_Set_Amplitude, FMS_Get_Amplitude
    public :: FMS_UpdateBundle, FMS_BuildHS
-   public :: FMS_bSDotComp, FMS_bSDot
+   public :: FMS_bSDot
    public :: FMS_bH, FMS_bHeff, FMS_bSp5i, FMS_bSInvMat
    public :: Kinetic, Potential, FMS_KineticB, FMS_PotentialB
    public :: FMS_Mulliken, FMS_UpdateMulliken
@@ -55,11 +55,6 @@ module BundleCalcsModule
    interface FMS_bHeff
       module procedure FMS_bHeffComp
       module procedure FMS_bHeffMat
-   end interface
-
-   interface FMS_bHeff1
-      module procedure FMS_bHeff1Comp
-      module procedure FMS_bheff1Mat
    end interface
 
    interface Kinetic
@@ -117,27 +112,6 @@ contains
 
    end subroutine FMS_Set_Amplitude
 
-!>
-!!    Return AmpDot for trajectory iTraj.
-!!
-!!    Scope: Public
-!<
-   function FMS_AmpDot(Bundle, ITraj) result(AmpDot)
-      type(T_TrajectoryBundle) :: Bundle
-      integer(kind=DefInt) :: ITraj, i
-      complex(kind=DefComp) :: AmpDot
-
-      ! See if an update is needed
-      do i = 1, Bundle%NumTraj
-         if (.not. FMS_IsAmpDotCurrent(Bundle%Trajectory(i))) then
-            call FMS_CalcAmpDot(Bundle)
-            exit
-         end if
-      end do
-
-      AmpDot = Bundle%BMatrices%Ampdot(ITraj)
-
-   end function FMS_AmpDot
 !>
 !!    Computes centroid between T1 and T2 and places this information in Centroid
 !!    Unlike other functions in this module, this operates on
@@ -320,22 +294,6 @@ contains
 
    end function FMS_bSp5Comp
 
-!>
-!!    Returns matrix element I, J of the effective hamiltonian w/o S^-1
-!!
-!!    Scope: Public
-!<
-   function FMS_bHeff1Comp(bundle, iTraj, jTraj) result(xHeff1)
-      type(T_TrajectoryBundle) :: bundle
-      integer(kind=DefInt) :: iTraj, jTraj
-      complex(kind=DefComp) :: xHeff1
-
-      call FMS_UpdateBundle(bundle)
-
-      xHeff1 = Bundle%BMatrices%Heff1(ITraj, JTraj)
-
-   end function FMS_bHeff1Comp
-
 !---------------------------------------------------------
 !     Full matrix versions of the same functions
 !---------------------------------------------------------
@@ -434,22 +392,6 @@ contains
       xSp5i = Bundle%BMatrices%Sp5i
 
    end function FMS_bSp5iMat
-
-!>
-!!    Returns effective Hamiltonian w/o S^-1
-!!
-!!    Scope: Public
-!<
-   function FMS_bHeff1Mat(bundle) result(xHeff1)
-      type(T_TrajectoryBundle) :: bundle
-
-      complex(kind=DefComp) :: xHeff1(bundle%NumTraj, Bundle%NumTraj)
-
-      call FMS_UpdateBundle(bundle)
-
-      xHeff1 = Bundle%BMatrices%Heff1
-
-   end function FMS_bHeff1Mat
 
 !>
 !!    Calculates norm of trajectory bundle as sum of branching ratios.
@@ -587,58 +529,50 @@ contains
       call cpu_time(time_tmp2)
       glTimers%bhs = glTimers%bhs + time_tmp2 - time_tmp1
 
-      if (.not. glzIterInv) then
 !---------------------------------------------------------------
 !     Invert S matrix using a regularized inversion code.
 !---------------------------------------------------------------
-         call cpu_time(time_tmp1)
-         MatZ = 1 ! We want BOTH Evals and Evecs
-         OReal = real(Bundle%BMatrices%S)
-         OImag = real(-c1i * Bundle%BMatrices%S)
+      call cpu_time(time_tmp1)
+      MatZ = 1 ! We want BOTH Evals and Evecs
+      OReal = real(Bundle%BMatrices%S)
+      OImag = real(-c1i * Bundle%BMatrices%S)
 
-         I4NumTraj = Bundle%NumTraj
-         call fms_ch(I4NumTraj, I4NumTraj, OReal, OImag, EValues, MatZ, EVReal, EVImag, FV1, FV2, FM1, Jerr)
-         if (Jerr /= 0) then
-            call FMS_DieError('FMS_BuildHS: Diagonalization of the overlap matrix S failed')
-         end if
-
-         CEvec = EVReal + c1i * EVImag
-
-         NTossed = 0
-         CTmpMat = 0.0d0
-         do i = 1, Bundle%NumTraj
-            if (abs(EValues(i)) > GlDRegThresh) then
-               DSTemp = d1 / EValues(i)
-               DSTempSp5i = d1 / sqrt(EValues(i))
-            else
-               NTossed = NTossed + 1
-               DSTemp = 0.0d0
-               DSTempSp5i = 0
-            end if
-            do j = 1, Bundle%NumTraj
-               CTmpMat(i, j) = DSTemp * conjg(CEvec(j, i))
-               CTmpMatSp5i(i, j) = DSTempSp5i * conjg(CEvec(j, i))
-            end do
-         end do
-
-         ! Assemble the effective Hamiltonian which enters the coupled equations
-         ! for the trajectory amplitudes
-         Bundle%BMatrices%SInv = matmul(CEvec, CTmpMat)
-
-         CTmpMat = Bundle%BMatrices%H - c1i * Bundle%BMatrices%SDot
-         Bundle%BMatrices%HEff = matmul(Bundle%BMatrices%SInv, CTmpMat)
-
-         Bundle%BMatrices%Sp5i = matmul(CEvec, CTmpMatSp5i)
-         Bundle%BMatrices%HEff1 = Bundle%BMatrices%H - c1i * Bundle%BMatrices%SDot
-
-         call cpu_time(time_tmp2)
-         glTimers%inv = glTimers%inv + time_tmp2 - time_tmp1
-
-      else ! iterinv = .true., currently dead code
-
-         Bundle%BMatrices%HEff1 = Bundle%BMatrices%H - c1i * Bundle%BMatrices%SDot
-
+      I4NumTraj = Bundle%NumTraj
+      call fms_ch(I4NumTraj, I4NumTraj, OReal, OImag, EValues, MatZ, EVReal, EVImag, FV1, FV2, FM1, Jerr)
+      if (Jerr /= 0) then
+         call FMS_DieError('FMS_BuildHS: Diagonalization of the overlap matrix S failed')
       end if
+
+      CEvec = EVReal + c1i * EVImag
+
+      NTossed = 0
+      CTmpMat = 0.0d0
+      do i = 1, Bundle%NumTraj
+         if (abs(EValues(i)) > GlDRegThresh) then
+            DSTemp = d1 / EValues(i)
+            DSTempSp5i = d1 / sqrt(EValues(i))
+         else
+            NTossed = NTossed + 1
+            DSTemp = 0.0d0
+            DSTempSp5i = 0
+         end if
+         do j = 1, Bundle%NumTraj
+            CTmpMat(i, j) = DSTemp * conjg(CEvec(j, i))
+            CTmpMatSp5i(i, j) = DSTempSp5i * conjg(CEvec(j, i))
+         end do
+      end do
+
+      ! Assemble the effective Hamiltonian which enters the coupled equations
+      ! for the trajectory amplitudes
+      Bundle%BMatrices%SInv = matmul(CEvec, CTmpMat)
+
+      CTmpMat = Bundle%BMatrices%H - c1i * Bundle%BMatrices%SDot
+      Bundle%BMatrices%HEff = matmul(Bundle%BMatrices%SInv, CTmpMat)
+
+      Bundle%BMatrices%Sp5i = matmul(CEvec, CTmpMatSp5i)
+
+      call cpu_time(time_tmp2)
+      glTimers%inv = glTimers%inv + time_tmp2 - time_tmp1
 
       do i = 1, Bundle%NumTraj
          call FMS_BundleUpdated(Bundle%Trajectory(i))
@@ -646,91 +580,6 @@ contains
 
       nullify (T_i, T_j, T_ij, S, H, S_dot)
    end subroutine FMS_BuildHS
-
-!>
-!!    Loads a trajectory bundle structure with time derivatives.
-!!    We do not compute H and S here -- this is assumed already done.
-!!    The result is loaded into B1%BMatrices%AmpDot
-!<
-   subroutine FMS_CalcAmpDot(B1)
-      type(T_TrajectoryBundle) :: B1 !< Calculate time-derivatives quantum amplitude for this bundle
-      complex(kind=DefComp), allocatable, save :: Amp(:)
-      complex(kind=DefComp), allocatable, save :: CX(:), CB(:)
-      complex(kind=DefComp), allocatable, save :: SMat(:, :)
-      integer(kind=DefInt) :: ITraj, JTraj, NumTraj
-      integer(kind=DefInt), save :: LastDimension = 0
-      real(kind=DefReal) :: time_tmp1, time_tmp2
-
-      if (LastDimension /= B1%NumTraj) then
-         if (allocated(Amp)) then
-            deallocate (Amp)
-            deallocate (CX)
-            deallocate (CB)
-            deallocate (SMat)
-         end if
-         LastDimension = B1%NumTraj
-         allocate (Amp(B1%NumTraj))
-         allocate (CX(B1%NumTraj))
-         allocate (CB(B1%NumTraj))
-         allocate (SMat(B1%NumTraj, B1%NumTraj))
-      end if
-
-      do ITraj = 1, B1%NumTraj
-         Amp(ITraj) = B1%Trajectory(ITraj)%Amplitude
-      end do
-
-!     dAmplitude/dt = -i H' Amplitude
-      if (.not. GlzIterInv) then
-         do ITraj = 1, B1%NumTraj
-            B1%BMatrices%AmpDot(ITraj) = 0
-            do JTraj = 1, B1%NumTraj
-               B1%BMatrices%AmpDot(ITraj) = B1%BMatrices%AmpDot(ITraj) - c1i * FMS_bHEff(B1, ITraj, JTraj) * Amp(JTraj)
-            end do
-         end do
-      else
-!     tjm  Alternative procedure is to build b=HEff1*Amp
-!     tjm  Then solve S x ampdot = b
-!     DH: Deactivate this branch to get rid of dependency on BLAS/LAPACK
-         call FMS_DieError('GlzIterInv is not supported right now')
-
-         call cpu_time(time_tmp1)
-
-         do ITraj = 1, B1%NumTraj
-            CX(ITraj) = B1%BMatrices%AmpDot(ITraj)
-!     The process doesn't seem to converge at all if seeded with zero
-            if (CX(ITraj) == (0.0, 0.0)) CX(ITraj) = (1.0d-10, 1.0d-10)
-            CB(ITraj) = d0
-         end do
-
-         do ITraj = 1, B1%NumTraj
-            do JTraj = 1, B1%NumTraj
-               CB(ITraj) = CB(ITraj) + FMS_bHEff1(B1, ITraj, JTraj) * Amp(JTraj)
-            end do
-         end do
-
-         do ITraj = 1, B1%NumTraj
-            CB(ITraj) = -c1i * CB(ITraj)
-         end do
-         NumTraj = B1%NumTraj
-
-         SMat = FMS_bS(B1)
-         ! DH: Commented out, see above
-         ! call FMS_augCG(SMat,CX,CB,B1%NumTraj,B1%NumTraj)
-
-         do ITraj = 1, B1%NumTraj
-            B1%BMatrices%AmpDot(ITraj) = CX(ITraj)
-         end do
-
-         call cpu_time(time_tmp2)
-         glTimers%cg = glTimers%cg + time_tmp2 - time_tmp1
-
-      end if
-
-      do iTraj = 1, B1%NumTraj
-         call FMS_AmpDotUpdated(B1%Trajectory(ITraj))
-      end do
-
-   end subroutine FMS_CalcAmpDot
 
 !>
 !!    Computes Mulliken-like populations \f$ P_i \f$ for a trajectory bundle.

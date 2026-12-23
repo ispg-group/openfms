@@ -37,11 +37,7 @@ subroutine FMS_Shutdown(B1, T1, terminate)
    write (fmiOut, 1) '# rejected timesteps:          ', glnStepsRejected
    write (fmiOut, 2) 'Spawning - Forward propagation: ', glTimers%forwardprop
    write (fmiOut, 2) 'Spawning - Backward propagation:', glTimers%backprop
-   if (GlzIterInv) then
-      write (fmiOut, 2) 'Conjugate gradient time:       ', glTimers%cg
-   else
-      write (fmiOut, 2) 'S inversion time:              ', glTimers%inv
-   end if
+   write (fmiOut, 2) 'S inversion time:              ', glTimers%inv
    write (fmiOut, 2) 'BuildHS time:                  ', glTimers%bhs
    write (fmiOut, 2) 'Overlap time:                  ', glTimers%olap
    write (fmiOut, 2) 'V matrix element time:         ', glTimers%pot

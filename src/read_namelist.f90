@@ -541,7 +541,6 @@ subroutine FMS_ReadNameList(NumParticles, NumStates, NumTraj, SimulationTime)
    glcIntegType = IntegType
    gldRegThresh = RegThresh
    gliSaddle = ISaddle
-   glzIterInv = IterInv
 
    glRestartTime = RestartTime
    gldTimeStep = TimeStep
