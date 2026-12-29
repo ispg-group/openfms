@@ -390,7 +390,7 @@ contains
       class(T_Particle), intent(inout) :: P
       real(kind=DefReal), intent(in) :: new_mom2(:)
 
-      if (size(P%Momentum) /= size(new_mom2)) then
+      if (size(P%Momentum2) /= size(new_mom2)) then
          call FMS_DieError('Particle%set_momentum2_vec: wrong array size')
          return
       end if
@@ -441,9 +441,8 @@ contains
 
    end function FMS_Distance_Particle
 
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+   !> Return the angle between three particles in radians
    function FMS_Angle_Particle(Pi, Pj, Pk) result(theta)
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
       type(T_Particle), intent(in) :: Pi, Pj, Pk
       real(kind=DefReal) :: theta
 
@@ -472,27 +471,26 @@ contains
       type(T_Particle), intent(in) :: Pi, Pj, Pk, Pl
       real(kind=DefReal) :: phi
 
-      real(kind=DefReal), parameter :: tol_lo = 0.0872, & ! error if <   5 deg
-                                       tol_hi = 305.0543 ! error if > 175 deg
+      real(kind=DefReal), parameter :: tol_lo = 0.0872d0, & ! print warning if < 5 deg
+                                       tol_hi = 3.0543d0 ! print warning if > 175 deg
 
       real(kind=DefReal), dimension(3) :: &
          Xji, Xjk, Xkj, Xkl, & ! bond vectors from i to j, etc
          Xt_kji, Xt_lkj ! unit vector normal to plane formed by {k,j,i}, {l,k,j}
+      ! angle between bond vectors (radians)
+      real(kind=DefReal) :: theta
+      ! cosine and sine of angle between the planes {k,j,i} and {l,k,j}
+      real(kind=DefReal) :: cos_phi, sin_phi
 
-      real(kind=DefReal) :: theta, & ! angle between bond vectors
-                            cos_phi, sin_phi ! cosine and sine of angle angle
-      ! between the planes {k,j,i} and
-      ! {l,k,j}
-
-! if the angle betwenn i,j,k or j,k,l are less than 5 deg. print a warning
+      ! Print warning if the angle between i,j,k or j,k,l are less than 5 deg. higher than 175 deg.
       theta = FMS_Angle_Particle(Pi, Pj, Pk)
       if (theta < tol_lo .or. tol_hi < theta) then
-         write (fmiOut, *) 'FMS_Dihedral_Particle : small angle between i,j,k'
+         write (fmiOut, *) 'FMS_Dihedral_Particle : Particles i, j, k are almost linear'
       end if
 
       theta = FMS_Angle_Particle(Pj, Pk, Pl)
       if (theta < tol_lo .or. tol_hi < theta) then
-         write (fmiOut, *) 'FMS_Dihedral_Particle : small angle between j,k,l'
+         write (fmiOut, *) 'FMS_Dihedral_Particle : Particles j, k, l are almost linear'
       end if
 
       Xji = Pi%get_pos() - Pj%get_pos()
